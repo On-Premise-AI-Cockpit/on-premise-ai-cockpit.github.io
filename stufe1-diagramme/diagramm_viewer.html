@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lokaler Diagramm-Viewer (Mermaid, BPMN, PlantUML) – Das KI-Cockpit</title>
+  <!--
+    Lokaler Multi-Diagramm-Viewer zum Buch „Das KI-Cockpit“ (Michael Estel), Stufe 1 (Kapitel 2), Lizenz: MIT.
+    Rendert Mermaid und BPMN 2.0 zu 100 % lokal im Browser – ohne Upload an fremde Online-Editoren.
+    Bibliotheken: zuerst aus ../libs/ oder ./libs/, sonst CDN (Mermaid, bpmn-js Viewer).
+  -->
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --ink: #0f172a; --muted: #475569;
+      --primary: #0f766e; --accent: #1e293b; --warn: #b45309; --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+    header { background: var(--accent); color: #f8fafc; padding: 1.05rem 1.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 0.2rem 0 0; font-size: 0.85rem; color: #cbd5e1; }
+    .header-links { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+    .header-links a { background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.28); padding: 0.34rem 0.78rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; text-decoration: none; }
+    .header-links a:hover { background: rgba(255,255,255,0.22); }
+    main { max-width: 1380px; margin: 1.25rem auto; padding: 0 1.25rem 2.5rem; }
+    .hinweis { background: #ecfdf5; border: 1px solid #a7f3d0; border-left: 4px solid #059669; border-radius: 8px; padding: 0.7rem 1rem; margin-bottom: 1rem; font-size: 0.88rem; color: #065f46; }
+    .hinweis.gelb { background: #fffbeb; border-color: #fde68a; border-left-color: #d97706; color: #78350f; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin-bottom: 0.9rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; }
+    .tabs { display: inline-flex; background: #e2e8f0; border-radius: 8px; padding: 3px; gap: 3px; }
+    .tabs button { border: none; background: transparent; padding: 0.42rem 0.85rem; border-radius: 6px; font-weight: 600; font-size: 0.86rem; cursor: pointer; color: var(--muted); }
+    .tabs button.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    button.btn, select, input[type="text"] { font-family: inherit; font-size: 0.86rem; padding: 0.45rem 0.8rem; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+    button.btn { cursor: pointer; font-weight: 600; }
+    button.btn:hover { background: #f8fafc; }
+    button.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.btn.primary:hover { background: #0d635d; }
+    .spacer { flex: 1; }
+    .split { display: grid; grid-template-columns: 0.92fr 1.28fr; gap: 1rem; min-height: 560px; }
+    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+    .panel-head { background: #f8fafc; border-bottom: 1px solid var(--border); padding: 0.6rem 0.95rem; font-weight: 700; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    textarea { flex: 1; width: 100%; border: none; padding: 0.9rem; font-family: Consolas, "Courier New", monospace; font-size: 0.84rem; line-height: 1.5; resize: vertical; min-height: 460px; outline: none; background: #fcfcfd; color: var(--ink); }
+    .preview-wrap { flex: 1; padding: 1rem; overflow: auto; display: flex; align-items: center; justify-content: center; background: #ffffff; position: relative; min-height: 480px; }
+    .preview-wrap.dragover { background: #ccfbf1; outline: 2px dashed var(--primary); }
+    #mermaidTarget svg { max-width: 100%; height: auto; }
+    #bpmnTarget { width: 100%; height: 500px; display: none; }
+    #pumlTarget { width: 100%; text-align: center; display: none; }
+    #pumlTarget img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .status { font-size: 0.82rem; color: var(--muted); }
+    .status.err { color: #b91c1c; font-weight: 600; }
+    .puml-bar { display: none; padding: 0.65rem 1rem; background: #fffbeb; border-bottom: 1px solid #fde68a; font-size: 0.84rem; color: #78350f; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    footer { text-align: center; font-size: 0.82rem; color: var(--muted); padding: 1.2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Lokaler Diagramm-Viewer (Mermaid · BPMN 2.0 · PlantUML / C4)</h1>
+      <p>Diagramme aus Text ohne fremde Online-Editoren rendern und direkt als SVG oder PNG exportieren</p>
+    </div>
+    <div class="header-links">
+      <a href="../index.html">&larr; Zurück zur Übersicht</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hinweis">
+      <strong>Datenschutz-Vorteil (Zone Rot tauglich):</strong> Mermaid-Diagramme (inkl. C4) und BPMN-2.0-Prozesse werden zu <strong>100 % lokal in Ihrem Browser</strong> gezeichnet – es verlässt kein einziges Byte Ihren Rechner. Sie können Dateien (<code>.mmd</code>, <code>.bpmn</code>, <code>.puml</code>) einfach in das Vorschaufeld ziehen.
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button class="active" data-mode="mermaid">Mermaid</button>
+        <button data-mode="bpmn">BPMN 2.0</button>
+        <button data-mode="plantuml">PlantUML / C4</button>
+      </div>
+      <select id="presetSelect" aria-label="Beispielvorlage laden">
+        <option value="kmu_fluss">Beispiel: KMU-Kostenfluss (Mermaid)</option>
+        <option value="lid_fluss">Beispiel: LID-Beschaffung (Mermaid)</option>
+        <option value="c4_mermaid">Beispiel: C4-Kontext 100 % lokal (Mermaid)</option>
+        <option value="lid_bpmn">Beispiel: LID-Beschaffung (BPMN 2.0)</option>
+        <option value="kmu_puml">Beispiel: C4-Kontext (PlantUML)</option>
+      </select>
+      <button id="btnOpenFile" class="btn">Datei öffnen …</button>
+      <input id="fileInput" type="file" accept=".mmd,.mermaid,.bpmn,.xml,.puml,.plantuml,.txt" style="display:none" />
+      <button id="btnRender" class="btn primary">Neu zeichnen</button>
+      <span class="spacer"></span>
+      <button id="btnExportSvg" class="btn">Export SVG</button>
+      <button id="btnExportPng" class="btn">Export PNG (2×)</button>
+      <button id="btnExportSrc" class="btn">Quelltext speichern</button>
+    </div>
+
+    <div class="split">
+      <section class="panel">
+        <div class="panel-head">
+          <span>Diagramm-Quelltext</span>
+          <span id="modeBadge" class="status">Modus: Mermaid</span>
+        </div>
+        <textarea id="codeInput" spellcheck="false" aria-label="Diagramm-Quelltext"></textarea>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <span>Vorschau (Drag &amp; Drop für .mmd / .bpmn / .puml)</span>
+          <span id="renderStatus" class="status">Bereit</span>
+        </div>
+        <div id="pumlBar" class="puml-bar">
+          <strong>PlantUML-Server:</strong>
+          <input id="pumlServer" type="text" value="http://127.0.0.1:8080/plantuml/svg" style="min-width:270px" aria-label="Lokale PlantUML oder Kroki Server-Adresse" />
+          <span>Standard ist ein <strong>lokaler</strong> Kroki-/PlantUML-Server (kein automatischer Cloud-Upload). Ohne eigenen Server nutzen Sie einfach das Beispiel <em>„C4-Kontext 100 % lokal (Mermaid)“</em>.</span>
+        </div>
+        <div id="previewWrap" class="preview-wrap">
+          <div id="mermaidTarget"></div>
+          <div id="bpmnTarget"></div>
+          <div id="pumlTarget"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Das KI-Cockpit (Michael Estel) · Begleitmaterial zu Stufe 1 (Kapitel 2) · <span id="libStatus">Lade Bibliotheken …</span>
+  </footer>
+
+  <script>
+    const LIB_ORDNER = ["../libs/", "./libs/"];
+    const BIBLIOTHEKEN = [
+      { name: "Mermaid", datei: "mermaid.min.js", pruefen: () => window.mermaid, cdn: "https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js" },
+      { name: "bpmn-js Viewer", datei: "bpmn-viewer.production.min.js", pruefen: () => window.BpmnJS, cdn: "https://unpkg.com/bpmn-js@17.9.1/dist/bpmn-viewer.production.min.js" }
+    ];
+    const libQuelle = {};
+    let mode = "mermaid";
+    let bpmnViewer = null;
+    let renderCount = 0;
+
+    const PRESETS = {
+      kmu_fluss: {
+        mode: "mermaid",
+        code: `flowchart LR
+    G["Gesamtkosten Monat (Plan)<br/>570.000 EUR"] --> F["Fixkosten (60 %)<br/>342.000 EUR"]
+    G --> V["Variable Kosten (40 %)<br/>228.000 EUR"]
+    F --> F1["KS-100 Personal & Hallenmiete<br/>175.000 EUR"]
+    F --> F2["KS-400 Verwaltung & Zentrale<br/>85.000 EUR"]
+    F --> F3["KS-300 IT & Infrastruktur<br/>48.000 EUR"]
+    F --> F4["KS-200 Vertrieb Grundkosten<br/>34.000 EUR"]
+    V --> V1["KS-100 Material & Fertigung<br/>118.000 EUR"]
+    V --> V2["KS-100 Fremdmontage<br/>52.000 EUR"]
+    V --> V3["KS-200 Provisionen & Reise<br/>58.000 EUR"]`
+      },
+      lid_fluss: {
+        mode: "mermaid",
+        code: `flowchart TD
+    A(["Start: Bedarf im Fachreferat erkannt"]) --> B["Beschaffungsantrag erfassen"]
+    B --> C{"Wert über 5.000 EUR netto?"}
+    C -- "Nein (Direktauftrag)" --> D["Referat 21: Mittelverfügbarkeit prüfen"]
+    C -- "Ja (Vergabeverfahren)" --> E["Referat 32: IT-Sicherheit prüfen"]
+    E --> F{"IT-Freigabe erteilt?"}
+    F -- "Nein (Nachbesserung)" --> B
+    F -- "Ja" --> G["Referat 21: Vergaberecht prüfen"]
+    D --> H["Abteilungsleitung: Freigabe"]
+    G --> H
+    H --> I(["Bestellung auslösen & archivieren"])`
+      },
+      c4_mermaid: {
+        mode: "mermaid",
+        code: `flowchart TB
+    subgraph Personen ["Nutzer & Rollen"]
+      GF["Geschäftsführung<br/>(Person)"]
+      CO["Controlling<br/>(Person)"]
+    end
+    CK["<b>Lokales KI-Cockpit</b><br/>Single-File HTML im Browser<br/>(100 % offline über /libs)"]
+    subgraph Systeme ["Bestehende Systeme"]
+      DV["DATEV Buchhaltung<br/>(CSV / XLSX Export)"]
+      OL["Lokale KI (Ollama)<br/>(localhost:11434)"]
+    end
+    GF -->|"Prüft KPIs"| CK
+    CO -->|"Lädt Monatsabschluss"| CK
+    DV -->|"Dropzone-Import"| CK
+    CK <-->|"HTTP 127.0.0.1"| OL
+    style CK fill:#0f766e,color:#ffffff,stroke:#115e59,stroke-width:2px`
+      },
+      lid_bpmn: {
+        mode: "bpmn",
+        code: `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Defs_1" targetNamespace="http://ki-cockpit.example/bpmn">
+  <bpmn:process id="Proc_1" isExecutable="false">
+    <bpmn:startEvent id="Start_1" name="Bedarf erkannt"><bpmn:outgoing>F1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="T1" name="Antrag erfassen"><bpmn:incoming>F1</bpmn:incoming><bpmn:outgoing>F2</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW1" name="Über 5.000 €?"><bpmn:incoming>F2</bpmn:incoming><bpmn:outgoing>F3</bpmn:outgoing><bpmn:outgoing>F4</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="T2" name="Ref. 32: IT-Prüfung"><bpmn:incoming>F3</bpmn:incoming><bpmn:outgoing>F5</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="T3" name="Ref. 21: Mittel prüfen"><bpmn:incoming>F4</bpmn:incoming><bpmn:incoming>F5</bpmn:incoming><bpmn:outgoing>F6</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="End_1" name="Bestellung ausgelöst"><bpmn:incoming>F6</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start_1" targetRef="T1"/>
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="GW1"/>
+    <bpmn:sequenceFlow id="F3" name="Ja" sourceRef="GW1" targetRef="T2"/>
+    <bpmn:sequenceFlow id="F4" name="Nein" sourceRef="GW1" targetRef="T3"/>
+    <bpmn:sequenceFlow id="F5" sourceRef="T2" targetRef="T3"/>
+    <bpmn:sequenceFlow id="F6" sourceRef="T3" targetRef="End_1"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diag_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Proc_1">
+    <bpmndi:BPMNShape id="S_Start" bpmnElement="Start_1"><dc:Bounds x="60" y="132" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T1" bpmnElement="T1"><dc:Bounds x="150" y="110" width="120" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_GW1" bpmnElement="GW1" isMarkerVisible="true"><dc:Bounds x="325" y="125" width="50" height="50"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T2" bpmnElement="T2"><dc:Bounds x="440" y="40" width="130" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T3" bpmnElement="T3"><dc:Bounds x="440" y="180" width="130" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_End" bpmnElement="End_1"><dc:Bounds x="635" y="202" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E1" bpmnElement="F1"><di:waypoint x="96" y="150"/><di:waypoint x="150" y="150"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E2" bpmnElement="F2"><di:waypoint x="270" y="150"/><di:waypoint x="325" y="150"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E3" bpmnElement="F3"><di:waypoint x="350" y="125"/><di:waypoint x="350" y="80"/><di:waypoint x="440" y="80"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E4" bpmnElement="F4"><di:waypoint x="350" y="175"/><di:waypoint x="350" y="220"/><di:waypoint x="440" y="220"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E5" bpmnElement="F5"><di:waypoint x="505" y="120"/><di:waypoint x="505" y="180"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E6" bpmnElement="F6"><di:waypoint x="570" y="220"/><di:waypoint x="635" y="220"/></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`
+      },
+      kmu_puml: {
+        mode: "plantuml",
+        code: `@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+title System-Context – Werkbau Nord GmbH
+Person(gf, "Geschäftsführung", "Prüft KPIs")
+Person(co, "Controlling", "Lädt Monatsabschluss")
+System(cockpit, "Lokales KI-Cockpit", "Single-File HTML im Browser")
+System_Ext(datev, "DATEV", "CSV/XLSX-Exporte")
+System_Ext(ollama, "Ollama", "Lokale KI auf 127.0.0.1")
+Rel(gf, cockpit, "Nutzt")
+Rel(co, cockpit, "Lädt Exporte")
+Rel(datev, cockpit, "Export")
+Rel(cockpit, ollama, "HTTP lokal")
+@enduml`
+      }
+    };
+
+    function ladeSkript(url) {
+      return new Promise((ok, err) => {
+        const s = document.createElement("script");
+        s.src = url; s.onload = ok; s.onerror = err;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ladeBibliothek(lib) {
+      for (const url of [...LIB_ORDNER.map((o) => o + lib.datei), lib.cdn]) {
+        try {
+          await ladeSkript(url);
+          if (lib.pruefen()) { libQuelle[lib.datei] = url; return true; }
+        } catch (e) { /* nächste Quelle */ }
+      }
+      return false;
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("renderStatus");
+      el.textContent = msg;
+      el.className = "status" + (isErr ? " err" : "");
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      document.getElementById("modeBadge").textContent = "Modus: " + (mode === "mermaid" ? "Mermaid" : mode === "bpmn" ? "BPMN 2.0" : "PlantUML / C4");
+      document.getElementById("mermaidTarget").style.display = mode === "mermaid" ? "block" : "none";
+      document.getElementById("bpmnTarget").style.display = mode === "bpmn" ? "block" : "none";
+      document.getElementById("pumlTarget").style.display = mode === "plantuml" ? "block" : "none";
+      document.getElementById("pumlBar").style.display = mode === "plantuml" ? "flex" : "none";
+    }
+
+    async function renderDiagram() {
+      const code = document.getElementById("codeInput").value.trim();
+      if (!code) { setStatus("Kein Quelltext eingegeben."); return; }
+
+      if (mode === "mermaid") {
+        if (!window.mermaid) { setStatus("Mermaid-Bibliothek nicht geladen.", true); return; }
+        try {
+          const id = "mmd_" + (++renderCount);
+          const { svg } = await mermaid.render(id, code);
+          const target = document.getElementById("mermaidTarget");
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(svg, "image/svg+xml");
+          target.replaceChildren(doc.documentElement);
+          setStatus("Mermaid lokal gerendert.");
+        } catch (e) {
+          setStatus("Mermaid-Syntaxfehler: " + (e.message || e), true);
+        }
+        return;
+      }
+
+      if (mode === "bpmn") {
+        if (!window.BpmnJS) { setStatus("bpmn-js Viewer nicht geladen.", true); return; }
+        try {
+          if (!bpmnViewer) bpmnViewer = new BpmnJS({ container: "#bpmnTarget" });
+          await bpmnViewer.importXML(code);
+          bpmnViewer.get("canvas").zoom("fit-viewport", "auto");
+          setStatus("BPMN 2.0 lokal gerendert.");
+        } catch (e) {
+          setStatus("BPMN-Fehler: " + (e.message || e), true);
+        }
+        return;
+      }
+
+      if (mode === "plantuml") {
+        const endpoint = document.getElementById("pumlServer").value.trim();
+        const target = document.getElementById("pumlTarget");
+        if (!endpoint) { setStatus("Bitte lokale PlantUML-/Kroki-Adresse angeben.", true); return; }
+        try {
+          setStatus("Frage konfigurierten PlantUML-Server an …");
+          const resp = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain" }, body: code });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const svgText = await resp.text();
+          const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+          target.replaceChildren(doc.documentElement);
+          setStatus("PlantUML über konfigurierten Server gerendert.");
+        } catch (e) {
+          const p = document.createElement("p");
+          p.style.maxWidth = "520px";
+          p.style.margin = "1rem auto";
+          p.style.color = "#475569";
+          p.textContent = "Kein lokaler PlantUML-/Kroki-Server unter " + endpoint + " erreichbar. Aus Datenschutzgründen sendet dieser Viewer nichts automatisch ins Internet. Tipp: Wählen Sie oben „Beispiel: C4-Kontext 100 % lokal (Mermaid)“, um Architekturdiagramme ohne Server direkt im Browser zu rendern.";
+          target.replaceChildren(p);
+          setStatus("Lokaler PlantUML-Server nicht erreichbar (kein Cloud-Upload).", true);
+        }
+      }
+    }
+
+    async function getCurrentSvgString() {
+      if (mode === "mermaid") {
+        const svg = document.querySelector("#mermaidTarget svg");
+        return svg ? new XMLSerializer().serializeToString(svg) : null;
+      }
+      if (mode === "bpmn" && bpmnViewer) {
+        const { svg } = await bpmnViewer.saveSVG();
+        return svg;
+      }
+      if (mode === "plantuml") {
+        const svg = document.querySelector("#pumlTarget svg");
+        return svg ? new XMLSerializer().serializeToString(svg) : null;
+      }
+      return null;
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    async function exportSvg() {
+      const svg = await getCurrentSvgString();
+      if (!svg) { setStatus("Kein Diagramm zum Exportieren vorhanden.", true); return; }
+      downloadBlob(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), `diagramm_${mode}.svg`);
+      setStatus("SVG exportiert.");
+    }
+
+    async function exportPng() {
+      const svg = await getCurrentSvgString();
+      if (!svg) { setStatus("Kein Diagramm zum Exportieren vorhanden.", true); return; }
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+      img.onload = () => {
+        const scale = 2;
+        const w = (img.naturalWidth || 1200) * scale;
+        const h = (img.naturalHeight || 800) * scale;
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => {
+          if (blob) downloadBlob(blob, `diagramm_${mode}.png`);
+          setStatus("PNG (2× Auflösung) exportiert.");
+        }, "image/png");
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); setStatus("PNG-Export fehlgeschlagen (SVG nutzen).", true); };
+      img.src = url;
+    }
+
+    function exportSource() {
+      const ext = mode === "mermaid" ? "mmd" : mode === "bpmn" ? "bpmn" : "puml";
+      const text = document.getElementById("codeInput").value;
+      downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), `diagramm.${ext}`);
+      setStatus("Quelltext gespeichert.");
+    }
+
+    async function loadFile(file) {
+      if (!file) return;
+      const text = await file.text();
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (ext === "bpmn" || ext === "xml") setMode("bpmn");
+      else if (ext === "puml" || ext === "plantuml") setMode("plantuml");
+      else setMode("mermaid");
+      document.getElementById("codeInput").value = text;
+      await renderDiagram();
+    }
+
+    async function start() {
+      await Promise.all(BIBLIOTHEKEN.map(ladeBibliothek));
+      const lokal = Object.values(libQuelle).filter((u) => !u.startsWith("http")).length;
+      const online = Object.values(libQuelle).length - lokal;
+      document.getElementById("libStatus").textContent = `Bibliotheken: ${lokal} lokal, ${online} aus dem Internet`;
+      if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+
+      document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => { setMode(b.dataset.mode); renderDiagram(); }));
+      document.getElementById("presetSelect").addEventListener("change", (e) => {
+        const p = PRESETS[e.target.value];
+        if (!p) return;
+        setMode(p.mode);
+        document.getElementById("codeInput").value = p.code;
+        renderDiagram();
+      });
+      document.getElementById("btnRender").addEventListener("click", renderDiagram);
+      document.getElementById("btnExportSvg").addEventListener("click", exportSvg);
+      document.getElementById("btnExportPng").addEventListener("click", exportPng);
+      document.getElementById("btnExportSrc").addEventListener("click", exportSource);
+      document.getElementById("btnOpenFile").addEventListener("click", () => document.getElementById("fileInput").click());
+      document.getElementById("fileInput").addEventListener("change", (e) => { loadFile(e.target.files[0]); e.target.value = ""; });
+
+      const pw = document.getElementById("previewWrap");
+      pw.addEventListener("dragover", (e) => { e.preventDefault(); pw.classList.add("dragover"); });
+      pw.addEventListener("dragleave", () => pw.classList.remove("dragover"));
+      pw.addEventListener("drop", (e) => { e.preventDefault(); pw.classList.remove("dragover"); loadFile(e.dataTransfer.files[0]); });
+
+      let timer = null;
+      document.getElementById("codeInput").addEventListener("input", () => {
+        clearTimeout(timer);
+        if (mode !== "plantuml") timer = setTimeout(renderDiagram, 450);
+      });
+
+      document.getElementById("codeInput").value = PRESETS.kmu_fluss.code;
+      renderDiagram();
+    }
+    start();
+  </script>
+</body>
+</html>

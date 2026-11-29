@@ -27,7 +27,7 @@ Die optionale lokale KI aus Kapitel 1 (Pseudonymisierung) braucht ebenfalls Olla
 
 ## Ordnerstruktur
 - `index.html` – Startseite mit Links, Voraussetzungen und allen Prompts aus dem Buch
-- `stufe1-diagramme/` – Mermaid-Kostenfluss und -Torte (Werkbau Nord GmbH), Prozessaufnahme des Landesamts LID (Mermaid und BPMN 2.0), C4-Diagramme (PlantUML)
+- `stufe1-diagramme/` – lokaler Multi-Diagramm-Viewer `diagramm_viewer.html` (Mermaid, BPMN 2.0, PlantUML/C4 mit SVG-/PNG-Export), Mermaid-Kostenfluss und -Torte (Werkbau Nord GmbH), Prozessaufnahme des Landesamts LID (Mermaid und BPMN 2.0), C4-Diagramme (PlantUML)
 - `stufe2-html-cockpit/cockpit.html` – Stand nach Stufe 2 (Reiter KMU-Controlling, Behörde: Prozess & Wegweiser, IT-Architektur)
 - `stufe3-dropzone/cockpit.html` – Stand nach Stufe 3 (+ Reiter „Monatsabschluss (Dropzone)“); dazu das eigenständige Zusatzwerkzeug `prozess_editor.html` (BPMN-Editor)
 - `stufe4-datenbank-graph/cockpit.html` – Stand nach Stufe 4 (+ Reiter „Datenbank (SQLite)“ und „Wissensgraph“); dazu `excel_zu_sqlite.html` zum generischen Umwandeln eigener Excel-/CSV-Dateien in `.sqlite` direkt im Browser
