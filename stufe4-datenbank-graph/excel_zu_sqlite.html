@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excel / CSV → SQLite-Konverter (lokal im Browser) – Das KI-Cockpit</title>
+  <!--
+    Generischer Excel/CSV-zu-SQLite-Konverter zum Buch „Das KI-Cockpit“ (Michael Estel), Lizenz: MIT.
+    100 % lokal im Browser: Keine Datei verlässt Ihren Rechner.
+    Bibliotheken: zuerst aus ../libs/ oder ./libs/, sonst CDN (SheetJS 0.20.3, PapaParse 5.4.1, sql.js 1.10.3).
+  -->
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --ink: #0f172a; --muted: #475569;
+      --primary: #0f766e; --accent: #1e293b; --warn: #b45309; --danger: #b91c1c;
+      --ok: #15803d; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    header { background: var(--accent); color: #f8fafc; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    header p { margin: 0.2rem 0 0; font-size: 0.88rem; color: #cbd5e1; }
+    .header-links { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+    .header-links a { display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.28); padding: 0.34rem 0.78rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .header-links a:hover { background: rgba(255,255,255,0.2); }
+    main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem 3rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+    .card h2 { margin-top: 0; font-size: 1.08rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+    .hinweis { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #2563eb; border-radius: 8px; padding: 0.8rem 1rem; margin: 0 0 1rem; font-size: 0.9rem; color: #1e3a8a; }
+    .hinweis.gelb { background: #fffbeb; border-color: #fde68a; border-left-color: #d97706; color: #78350f; }
+    .hinweis.gruen { background: #ecfdf5; border-color: #a7f3d0; border-left-color: #059669; color: #065f46; }
+    .hinweis code { background: rgba(255,255,255,0.75); padding: 0 0.25rem; border-radius: 4px; }
+    .dropzone { background: var(--surface); border: 2px dashed var(--primary); border-radius: 12px; padding: 2rem 1.4rem; text-align: center; margin-bottom: 1rem; cursor: pointer; transition: background 0.15s ease; }
+    .dropzone.dragover { background: #ccfbf1; }
+    .dropzone strong { color: var(--primary); font-size: 1.05rem; display: block; margin-bottom: 0.35rem; }
+    .dropzone p { margin: 0.25rem 0 0; font-size: 0.88rem; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1rem; }
+    button.btn, input[type="text"], select, textarea { font-family: inherit; font-size: 0.9rem; border-radius: 7px; border: 1px solid var(--border); padding: 0.5rem 0.85rem; }
+    button.btn { background: var(--surface); cursor: pointer; color: var(--ink); }
+    button.btn:hover { background: #f8fafc; }
+    button.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+    button.btn.primary:hover { background: #0d635d; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pill { display: inline-block; padding: 0.14rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #ccfbf1; color: #115e59; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.48rem 0.65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+    .scroll { max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .klein { font-size: 0.82rem; color: var(--muted); }
+    .sql-box { width: 100%; min-height: 70px; font-family: Consolas, "Courier New", monospace; font-size: 0.86rem; }
+    footer { text-align: center; font-size: 0.82rem; color: var(--muted); padding: 1.5rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Excel / CSV → SQLite-Konverter</h1>
+      <p>Beliebige Excel-Arbeitsmappen (.xlsx) oder CSV-Dateien ohne Python und ohne Installation in eine SQLite-Datenbank umwandeln</p>
+    </div>
+    <div class="header-links">
+      <a href="../index.html">&larr; Zurück zur Übersicht</a>
+      <a href="cockpit.html#datenbank">Stufe-4-Cockpit öffnen &rarr;</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hinweis gruen">
+      <strong>100 % lokal im Browser:</strong> Ihre Dateien werden ausschließlich im Arbeitsspeicher Ihres Browsers verarbeitet. Es wird kein einziges Byte an einen Server übertragen. Jedes Excel-Arbeitsblatt (und jede CSV-Datei) wird automatisch zu einer eigenen Tabelle in Ihrer neuen <code>.sqlite</code>-Datei.
+    </div>
+    <div id="statusHinweis" class="hinweis gelb" style="display:none"></div>
+
+    <div class="card">
+      <h2>1. Dateien hineinziehen (Excel oder CSV)</h2>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Excel- oder CSV-Dateien auswählen">
+        <strong>Excel-Datei (.xlsx / .xls) oder CSV-Datei (.csv) hier ablegen</strong>
+        <p>Oder klicken, um eine oder mehrere Dateien auszuwählen. Zeile 1 wird automatisch als Spaltenüberschrift übernommen.</p>
+        <p class="klein">Tipp: Sie können auch nacheinander mehrere Dateien hineinziehen – sie landen gemeinsam als Tabellen in einer Datenbank.</p>
+      </div>
+      <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" multiple style="display:none" />
+      <div class="toolbar">
+        <button id="btnDownload" class="btn primary" disabled>SQLite-Datenbank herunterladen (.sqlite)</button>
+        <input id="dbName" type="text" value="meine_datenbank.sqlite" aria-label="Dateiname der SQLite-Datenbank" style="min-width:230px" />
+        <button id="btnDemo" class="btn" disabled>Mit Beispieldatei testen</button>
+        <button id="btnReset" class="btn" disabled>Zurücksetzen</button>
+      </div>
+      <div id="summaryText" class="klein">Noch keine Tabellen geladen.</div>
+    </div>
+
+    <div id="tablesCard" class="card" style="display:none">
+      <h2>2. Erzeugte Tabellen &amp; Vorschau</h2>
+      <div class="toolbar">
+        <label for="tableSelect">Tabelle anzeigen:</label>
+        <select id="tableSelect"></select>
+        <span id="tableMeta" class="pill"></span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead id="previewHead"></thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+      <p class="klein" style="margin-top:0.6rem">Es werden die ersten 15 Zeilen als Vorschau gezeigt. In der heruntergeladenen <code>.sqlite</code>-Datei sind alle Zeilen enthalten.</p>
+    </div>
+
+    <div id="sqlCard" class="card" style="display:none">
+      <h2>3. Optional: Schnelltest per SQL-Abfrage</h2>
+      <textarea id="sqlInput" class="sql-box" aria-label="SQL-Abfrage"></textarea>
+      <div class="toolbar" style="margin-top:0.6rem">
+        <button id="btnRunSql" class="btn primary">Abfrage ausführen</button>
+        <span id="sqlStatus" class="klein"></span>
+      </div>
+      <div id="sqlResultWrap" class="scroll" style="display:none">
+        <table>
+          <thead id="sqlHead"></thead>
+          <tbody id="sqlBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Das KI-Cockpit (Michael Estel) · Begleitmaterial zu Kapitel 5 (Stufe 4) · <span id="libStatus">Lade Bibliotheken …</span>
+  </footer>
+
+  <script>
+    const NUR_LOKAL = false;
+    const IST_DATEI = location.protocol === "file:";
+    const LIB_ORDNER = ["../libs/", "./libs/"];
+    const BIBLIOTHEKEN = [
+      { name: "SheetJS 0.20.3", datei: "xlsx.full.min.js", pruefen: () => window.XLSX, cdn: "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" },
+      { name: "PapaParse 5.4.1", datei: "papaparse.min.js", pruefen: () => window.Papa, cdn: "https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" },
+      { name: "sql.js 1.10.3", datei: "sql-wasm.js", pruefen: () => window.initSqlJs, cdn: "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js" }
+    ];
+    const libQuelle = {};
+    let SQL = null;
+    let db = null;
+    let tabellenMeta = [];
+
+    function ladeSkript(url) {
+      return new Promise((ok, fehler) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.onload = ok;
+        s.onerror = fehler;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ladeBibliothek(lib) {
+      const kandidaten = LIB_ORDNER.map((o) => o + lib.datei);
+      if (!NUR_LOKAL) kandidaten.push(lib.cdn);
+      for (const url of kandidaten) {
+        try {
+          await ladeSkript(url);
+          if (lib.pruefen()) { libQuelle[lib.datei] = url; return true; }
+        } catch (e) { /* nächste Quelle */ }
+      }
+      return false;
+    }
+
+    function verzeichnisVon(url) {
+      return url ? url.slice(0, url.lastIndexOf("/") + 1) : "";
+    }
+
+    function el(tag, props = {}, ...children) {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (k === "text") e.textContent = v;
+        else if (k === "className") e.className = v;
+        else e.setAttribute(k, v);
+      }
+      children.forEach((c) => e.append(c));
+      return e;
+    }
+
+    function zeigeStatus(teile) {
+      const box = document.getElementById("statusHinweis");
+      box.replaceChildren(...teile.map((t) => Array.isArray(t) ? el("code", { text: t[0] }) : document.createTextNode(t)));
+      box.style.display = "block";
+    }
+
+    function bereinigeName(roh, praefix) {
+      let s = String(roh || "")
+        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")
+        .replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss")
+        .replace(/[^a-zA-Z0-9_]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .toLowerCase();
+      if (!s) s = praefix;
+      if (/^[0-9]/.test(s)) s = praefix + "_" + s;
+      return s;
+    }
+
+    function eindeutigerName(basis, vorhanden) {
+      let kandidat = basis;
+      let i = 2;
+      while (vorhanden.has(kandidat)) {
+        kandidat = `${basis}_${i++}`;
+      }
+      vorhanden.add(kandidat);
+      return kandidat;
+    }
+
+    function erkenneTyp(werte) {
+      let hatWert = false;
+      let alleInt = true;
+      let alleNum = true;
+      for (const v of werte) {
+        if (v === null || v === undefined || String(v).trim() === "") continue;
+        hatWert = true;
+        if (typeof v === "number" && Number.isFinite(v)) {
+          if (!Number.isInteger(v)) alleInt = false;
+        } else {
+          const s = String(v).trim();
+          if (/^-?\d+$/.test(s)) continue;
+          if (/^-?\d+(\.\d+)?$/.test(s)) { alleInt = false; continue; }
+          alleInt = false;
+          alleNum = false;
+          break;
+        }
+      }
+      if (!hatWert) return "TEXT";
+      if (alleInt) return "INTEGER";
+      if (alleNum) return "REAL";
+      return "TEXT";
+    }
+
+    function fuegeTabelleHinzu(rohName, zeilenMatrix, herkunft) {
+      if (!zeilenMatrix || zeilenMatrix.length === 0) return;
+      // Erste nicht-leere Zeile als Kopfzeile
+      let headerIdx = zeilenMatrix.findIndex((z) => Array.isArray(z) && z.some((c) => c !== null && c !== undefined && String(c).trim() !== ""));
+      if (headerIdx === -1) return;
+      const rohHeader = zeilenMatrix[headerIdx];
+      const datenZeilen = zeilenMatrix.slice(headerIdx + 1).filter((z) => Array.isArray(z) && z.some((c) => c !== null && c !== undefined && String(c).trim() !== ""));
+      const spaltenAnzahl = Math.max(rohHeader.length, ...datenZeilen.map((z) => z.length));
+      const benutzteSpalten = new Set();
+      const spalten = [];
+      for (let c = 0; c < spaltenAnzahl; c++) {
+        const basis = bereinigeName(rohHeader[c], `spalte_${c + 1}`);
+        const name = eindeutigerName(basis, benutzteSpalten);
+        const probe = datenZeilen.slice(0, 200).map((z) => z[c]);
+        spalten.push({ name, typ: erkenneTyp(probe) });
+      }
+      const vorhandeneTabellen = new Set(tabellenMeta.map((t) => t.name));
+      const tabName = eindeutigerName(bereinigeName(rohName, "tabelle"), vorhandeneTabellen);
+
+      const colDefs = spalten.map((s) => `"${s.name}" ${s.typ}`).join(", ");
+      db.run(`CREATE TABLE "${tabName}" (${colDefs});`);
+
+      const placeholders = spalten.map(() => "?").join(", ");
+      const stmt = db.prepare(`INSERT INTO "${tabName}" VALUES (${placeholders});`);
+      db.run("BEGIN TRANSACTION;");
+      for (const z of datenZeilen) {
+        const werte = spalten.map((s, idx) => {
+          const val = z[idx];
+          if (val === null || val === undefined || String(val).trim() === "") return null;
+          if (s.typ === "INTEGER") {
+            const n = typeof val === "number" ? val : parseInt(String(val).trim(), 10);
+            return Number.isNaN(n) ? String(val) : n;
+          }
+          if (s.typ === "REAL") {
+            const n = typeof val === "number" ? val : parseFloat(String(val).trim());
+            return Number.isNaN(n) ? String(val) : n;
+          }
+          return String(val);
+        });
+        stmt.run(werte);
+      }
+      db.run("COMMIT;");
+      stmt.free();
+
+      tabellenMeta.push({ name: tabName, herkunft, zeilen: datenZeilen.length, spalten });
+    }
+
+    async function verarbeiteDateien(fileList) {
+      if (!SQL) {
+        zeigeStatus(["Die Datenbank-Engine (sql.js) ist noch nicht verfügbar. Bitte öffnen Sie diese Seite über ", ["https://on-premise-ai-cockpit.github.io"], " oder den lokalen Mini-Server."]);
+        return;
+      }
+      if (!db) db = new SQL.Database();
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      if (tabellenMeta.length === 0 && files.length === 1) {
+        const basis = bereinigeName(files[0].name.replace(/\.[^.]+$/, ""), "meine_datenbank");
+        document.getElementById("dbName").value = `${basis}.sqlite`;
+      }
+
+      for (const file of files) {
+        const ext = file.name.split(".").pop().toLowerCase();
+        if (ext === "csv") {
+          const text = await file.text();
+          const parsed = Papa.parse(text, { skipEmptyLines: true });
+          const basis = file.name.replace(/\.csv$/i, "");
+          fuegeTabelleHinzu(basis, parsed.data, file.name);
+        } else if (ext === "xlsx" || ext === "xls") {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array" });
+          wb.SheetNames.forEach((sheetName) => {
+            const ws = wb.Sheets[sheetName];
+            const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            fuegeTabelleHinzu(sheetName, matrix, `${file.name} → Blatt „${sheetName}“`);
+          });
+        }
+      }
+      aktualisiereAnsicht();
+    }
+
+    function aktualisiereAnsicht() {
+      const hatDaten = tabellenMeta.length > 0;
+      document.getElementById("btnDownload").disabled = !hatDaten;
+      document.getElementById("btnReset").disabled = !hatDaten;
+      document.getElementById("tablesCard").style.display = hatDaten ? "block" : "none";
+      document.getElementById("sqlCard").style.display = hatDaten ? "block" : "none";
+
+      if (!hatDaten) {
+        document.getElementById("summaryText").textContent = "Noch keine Tabellen geladen.";
+        return;
+      }
+      const gesamtZeilen = tabellenMeta.reduce((s, t) => s + t.zeilen, 0);
+      document.getElementById("summaryText").textContent =
+        `${tabellenMeta.length} Tabelle(n) bereit (${gesamtZeilen} Zeilen gesamt). Sie können die .sqlite-Datei jetzt herunterladen.`;
+
+      const sel = document.getElementById("tableSelect");
+      sel.replaceChildren(...tabellenMeta.map((t) => new Option(`${t.name} (${t.zeilen} Zeilen)`, t.name)));
+      zeigeVorschau(tabellenMeta[0].name);
+      document.getElementById("sqlInput").value = `SELECT * FROM "${tabellenMeta[0].name}" LIMIT 15;`;
+    }
+
+    function zeigeVorschau(tabName) {
+      const meta = tabellenMeta.find((t) => t.name === tabName);
+      if (!meta || !db) return;
+      document.getElementById("tableMeta").textContent = `${meta.herkunft} · ${meta.zeilen} Zeilen · ${meta.spalten.length} Spalten`;
+      const res = db.exec(`SELECT * FROM "${tabName}" LIMIT 15;`);
+      const head = document.getElementById("previewHead");
+      const body = document.getElementById("previewBody");
+      head.replaceChildren(el("tr", {}, ...meta.spalten.map((s) => el("th", { text: `${s.name} (${s.typ})` }))));
+      if (!res.length) {
+        body.replaceChildren(el("tr", {}, el("td", { colspan: String(meta.spalten.length), text: "Keine Datenzeilen vorhanden." })));
+        return;
+      }
+      body.replaceChildren(...res[0].values.map((row) =>
+        el("tr", {}, ...row.map((v) => el("td", { text: v === null || v === undefined ? "" : String(v) })))
+      ));
+    }
+
+    function fuehreSqlAus() {
+      const q = document.getElementById("sqlInput").value.trim();
+      const status = document.getElementById("sqlStatus");
+      const wrap = document.getElementById("sqlResultWrap");
+      if (!q || !db) return;
+      try {
+        const res = db.exec(q);
+        if (!res.length) {
+          status.textContent = "Abfrage erfolgreich (keine Ergebniszeilen).";
+          wrap.style.display = "none";
+          return;
+        }
+        const { columns, values } = res[0];
+        document.getElementById("sqlHead").replaceChildren(el("tr", {}, ...columns.map((c) => el("th", { text: c }))));
+        document.getElementById("sqlBody").replaceChildren(...values.slice(0, 100).map((row) =>
+          el("tr", {}, ...row.map((v) => el("td", { text: v === null || v === undefined ? "" : String(v) })))
+        ));
+        wrap.style.display = "block";
+        status.textContent = `${values.length} Zeile(n) gefunden` + (values.length > 100 ? " (erste 100 angezeigt)." : ".");
+      } catch (err) {
+        status.textContent = `SQL-Fehler: ${err.message}`;
+        wrap.style.display = "none";
+      }
+    }
+
+    function ladeHerunter() {
+      if (!db) return;
+      let dateiname = document.getElementById("dbName").value.trim() || "meine_datenbank.sqlite";
+      if (!dateiname.toLowerCase().endsWith(".sqlite")) dateiname += ".sqlite";
+      const blob = new Blob([db.export()], { type: "application/x-sqlite3" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = dateiname;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    async function ladeBeispieldatei() {
+      try {
+        const r = await fetch("../daten/kmu_monatsabschluss_2026-03.xlsx");
+        if (!r.ok) throw new Error("Datei nicht erreichbar");
+        const blob = await r.blob();
+        const f = new File([blob], "kmu_monatsabschluss_2026-03.xlsx", { type: blob.type });
+        await verarbeiteDateien([f]);
+      } catch (e) {
+        zeigeStatus(["Die Beispieldatei konnte nicht automatisch geladen werden. Ziehen Sie ", ["daten/kmu_monatsabschluss_2026-03.xlsx"], " einfach per Drag & Drop in das Feld oben."]);
+      }
+    }
+
+    async function start() {
+      const ok = await Promise.all(BIBLIOTHEKEN.map(ladeBibliothek));
+      const lokal = Object.values(libQuelle).filter((u) => !u.startsWith("http")).length;
+      const online = Object.values(libQuelle).length - lokal;
+      document.getElementById("libStatus").textContent = `Bibliotheken: ${lokal} lokal, ${online} aus dem Internet`;
+
+      if (IST_DATEI) {
+        zeigeStatus([
+          "Sie haben diese Datei per Doppelklick (", ["file://"], ") geöffnet. Aus Sicherheitsgründen blockieren Browser dabei die SQLite-Engine (WebAssembly). ",
+          "Nutzen Sie den Konverter entweder direkt online über die Begleitseite (", ["https://on-premise-ai-cockpit.github.io/stufe4-datenbank-graph/excel_zu_sqlite.html"],
+          " – Ihre Dateien bleiben trotzdem zu 100 % lokal im Browser) oder lokal mit dem Mini-Server (", ["python -m http.server 8000 --bind 127.0.0.1"], ")."
+        ]);
+      }
+
+      if (window.initSqlJs) {
+        try {
+          const basis = verzeichnisVon(libQuelle["sql-wasm.js"]);
+          SQL = await initSqlJs({ locateFile: (f) => basis + f });
+          if (!IST_DATEI) document.getElementById("btnDemo").disabled = false;
+        } catch (e) {
+          if (!IST_DATEI) zeigeStatus(["Die SQLite-Engine (sql-wasm.wasm) konnte nicht initialisiert werden: ", e.message]);
+        }
+      }
+
+      const dz = document.getElementById("dropzone");
+      const fi = document.getElementById("fileInput");
+      dz.addEventListener("click", () => fi.click());
+      dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") fi.click(); });
+      fi.addEventListener("change", (e) => { verarbeiteDateien(e.target.files); fi.value = ""; });
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("dragover"); verarbeiteDateien(e.dataTransfer.files); });
+
+      document.getElementById("tableSelect").addEventListener("change", (e) => {
+        zeigeVorschau(e.target.value);
+        document.getElementById("sqlInput").value = `SELECT * FROM "${e.target.value}" LIMIT 15;`;
+      });
+      document.getElementById("btnRunSql").addEventListener("click", fuehreSqlAus);
+      document.getElementById("btnDownload").addEventListener("click", ladeHerunter);
+      document.getElementById("btnDemo").addEventListener("click", ladeBeispieldatei);
+      document.getElementById("btnReset").addEventListener("click", () => {
+        if (db) { db.close(); db = null; }
+        tabellenMeta = [];
+        document.getElementById("sqlResultWrap").style.display = "none";
+        document.getElementById("dbName").value = "meine_datenbank.sqlite";
+        aktualisiereAnsicht();
+      });
+    }
+    start();
+  </script>
+</body>
+</html>

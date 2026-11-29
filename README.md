@@ -30,9 +30,9 @@ Die optionale lokale KI aus Kapitel 1 (Pseudonymisierung) braucht ebenfalls Olla
 - `stufe1-diagramme/` – Mermaid-Kostenfluss und -Torte (Werkbau Nord GmbH), Prozessaufnahme des Landesamts LID (Mermaid und BPMN 2.0), C4-Diagramme (PlantUML)
 - `stufe2-html-cockpit/cockpit.html` – Stand nach Stufe 2 (Reiter KMU-Controlling, Behörde: Prozess & Wegweiser, IT-Architektur)
 - `stufe3-dropzone/cockpit.html` – Stand nach Stufe 3 (+ Reiter „Monatsabschluss (Dropzone)“); dazu das eigenständige Zusatzwerkzeug `prozess_editor.html` (BPMN-Editor)
-- `stufe4-datenbank-graph/cockpit.html` – Stand nach Stufe 4 (+ Reiter „Datenbank (SQLite)“ und „Wissensgraph“)
+- `stufe4-datenbank-graph/cockpit.html` – Stand nach Stufe 4 (+ Reiter „Datenbank (SQLite)“ und „Wissensgraph“); dazu `excel_zu_sqlite.html` zum generischen Umwandeln eigener Excel-/CSV-Dateien in `.sqlite` direkt im Browser
 - `stufe5-smart-cockpit/cockpit.html` – Stand nach Stufe 5 (+ Reiter „KI-Assistent (lokal)“ mit Demo-Modus für die Online-Vorschau)
-- `daten/` – fiktive Beispieldaten: Monatsabschlüsse (CSV/XLSX), `cockpit_stufe4.sqlite`, `behoerde_kontakte_500.csv`, Erzeugungs-Skript `erzeuge_cockpit_stufe4.py`, Beispielrechnung (PDF/TXT), Richtlinie (TXT)
+- `daten/` – fiktive Beispieldaten: Monatsabschlüsse (CSV/XLSX), `cockpit_stufe4.sqlite`, `behoerde_kontakte_500.csv`, Beispielrechnung (PDF/TXT), Richtlinie (TXT) (sowie das interne Python-Erzeugungsskript `erzeuge_cockpit_stufe4.py` für die Reproduzierbarkeit der Beispieldatenbank)
 - `libs/` – Download-Skript `libs_herunterladen.ps1` und Bibliotheksliste mit Versionen und Lizenzen (SBOM)
 - `betrieb-uebergabe/` – Betriebsfassung `2026-11-18_cockpit_v1.2_stabil.html` (lädt nur aus `libs/`), `.aspx`-Variante (nur Übergangslösung), Vorlage `UEBERGABEPAKET_IT_PERSONALRAT.md`, `LIESMICH_TEAM.md`, Startdateien `start_cockpit_sicher.bat` und `start_llama_server_profil_a.bat`, `Modelfile.controlling`
 
