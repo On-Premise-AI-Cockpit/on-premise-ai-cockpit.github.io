@@ -106,8 +106,10 @@
         </div>
         <div id="pumlBar" class="puml-bar">
           <strong>PlantUML-Server:</strong>
-          <input id="pumlServer" type="text" value="http://127.0.0.1:8080/plantuml/svg" style="min-width:270px" aria-label="Lokale PlantUML oder Kroki Server-Adresse" />
-          <span>Standard ist ein <strong>lokaler</strong> Kroki-/PlantUML-Server (kein automatischer Cloud-Upload). Ohne eigenen Server nutzen Sie einfach das Beispiel <em>„C4-Kontext 100 % lokal (Mermaid)“</em>.</span>
+          <input id="pumlServer" type="text" value="http://127.0.0.1:8080/plantuml/svg" style="min-width:250px" aria-label="Lokale PlantUML oder Kroki Server-Adresse" />
+          <button id="btnPumlLocal" class="btn">Lokal rendern</button>
+          <button id="btnPumlKroki" class="btn">Einmalig über kroki.io (nur Zone Grün)</button>
+          <button id="btnSwitchC4Mmd" class="btn primary">100 % lokal als Mermaid-C4</button>
         </div>
         <div id="previewWrap" class="preview-wrap">
           <div id="mermaidTarget"></div>
@@ -303,26 +305,58 @@ Rel(cockpit, ollama, "HTTP lokal")
       }
 
       if (mode === "plantuml") {
-        const endpoint = document.getElementById("pumlServer").value.trim();
-        const target = document.getElementById("pumlTarget");
-        if (!endpoint) { setStatus("Bitte lokale PlantUML-/Kroki-Adresse angeben.", true); return; }
-        try {
-          setStatus("Frage konfigurierten PlantUML-Server an …");
-          const resp = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain" }, body: code });
-          if (!resp.ok) throw new Error("HTTP " + resp.status);
-          const svgText = await resp.text();
-          const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
-          target.replaceChildren(doc.documentElement);
-          setStatus("PlantUML über konfigurierten Server gerendert.");
-        } catch (e) {
-          const p = document.createElement("p");
-          p.style.maxWidth = "520px";
-          p.style.margin = "1rem auto";
-          p.style.color = "#475569";
-          p.textContent = "Kein lokaler PlantUML-/Kroki-Server unter " + endpoint + " erreichbar. Aus Datenschutzgründen sendet dieser Viewer nichts automatisch ins Internet. Tipp: Wählen Sie oben „Beispiel: C4-Kontext 100 % lokal (Mermaid)“, um Architekturdiagramme ohne Server direkt im Browser zu rendern.";
-          target.replaceChildren(p);
-          setStatus("Lokaler PlantUML-Server nicht erreichbar (kein Cloud-Upload).", true);
-        }
+        zeigePumlAuswahl();
+      }
+    }
+
+    function zeigePumlAuswahl() {
+      const target = document.getElementById("pumlTarget");
+      const wrap = document.createElement("div");
+      wrap.style.maxWidth = "560px";
+      wrap.style.margin = "1.2rem auto";
+      wrap.style.padding = "1.2rem 1.4rem";
+      wrap.style.background = "#f8fafc";
+      wrap.style.border = "1px solid #cbd5e1";
+      wrap.style.borderRadius = "10px";
+      wrap.style.textAlign = "left";
+
+      const h = document.createElement("strong");
+      h.style.display = "block";
+      h.style.marginBottom = "0.5rem";
+      h.style.color = "#0f172a";
+      h.textContent = "Datenschutz-Schutzschirm für PlantUML aktiv (kein automatischer Cloud-Upload)";
+
+      const p = document.createElement("p");
+      p.style.margin = "0 0 0.9rem";
+      p.style.fontSize = "0.88rem";
+      p.style.color = "#475569";
+      p.textContent = "Anders als Mermaid und BPMN 2.0 braucht PlantUML technisch einen Render-Server. Wählen Sie oben bewusst aus, wie dieses Diagramm gezeichnet werden soll: über Ihren eigenen lokalen PlantUML-/Kroki-Server (127.0.0.1), einmalig über den öffentlichen Dienst kroki.io (nur für fiktive/unkritische Beispiele – Zone Grün) oder zu 100 % lokal im Browser als Mermaid-C4.";
+
+      wrap.append(h, p);
+      target.replaceChildren(wrap);
+      setStatus("PlantUML bereit – bitte oben Render-Weg wählen (kein automatischer Upload).");
+    }
+
+    async function renderPlantUmlVia(endpoint, label) {
+      const code = document.getElementById("codeInput").value.trim();
+      const target = document.getElementById("pumlTarget");
+      if (!code) { setStatus("Kein Quelltext eingegeben."); return; }
+      try {
+        setStatus(`Zeichne PlantUML über ${label} …`);
+        const resp = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain" }, body: code });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const svgText = await resp.text();
+        const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+        target.replaceChildren(doc.documentElement);
+        setStatus(`PlantUML über ${label} gerendert.`);
+      } catch (e) {
+        const p = document.createElement("p");
+        p.style.maxWidth = "520px";
+        p.style.margin = "1rem auto";
+        p.style.color = "#475569";
+        p.textContent = `Server ${endpoint} ist nicht erreichbar (${e.message}). Nutzen Sie für 100 % lokalen Offline-Betrieb einfach „100 % lokal als Mermaid-C4“ oben in der Leiste.`;
+        target.replaceChildren(p);
+        setStatus(`${label} nicht erreichbar.`, true);
       }
     }
 
@@ -415,7 +449,18 @@ Rel(cockpit, ollama, "HTTP lokal")
         document.getElementById("codeInput").value = p.code;
         renderDiagram();
       });
-      document.getElementById("btnRender").addEventListener("click", renderDiagram);
+      document.getElementById("btnRender").addEventListener("click", () => {
+        if (mode === "plantuml") renderPlantUmlVia(document.getElementById("pumlServer").value.trim(), "lokalen Server");
+        else renderDiagram();
+      });
+      document.getElementById("btnPumlLocal").addEventListener("click", () => renderPlantUmlVia(document.getElementById("pumlServer").value.trim(), "lokalen Server"));
+      document.getElementById("btnPumlKroki").addEventListener("click", () => renderPlantUmlVia("https://kroki.io/plantuml/svg", "kroki.io (Zone Grün)"));
+      document.getElementById("btnSwitchC4Mmd").addEventListener("click", () => {
+        setMode("mermaid");
+        document.getElementById("presetSelect").value = "c4_mermaid";
+        document.getElementById("codeInput").value = PRESETS.c4_mermaid.code;
+        renderDiagram();
+      });
       document.getElementById("btnExportSvg").addEventListener("click", exportSvg);
       document.getElementById("btnExportPng").addEventListener("click", exportPng);
       document.getElementById("btnExportSrc").addEventListener("click", exportSource);
