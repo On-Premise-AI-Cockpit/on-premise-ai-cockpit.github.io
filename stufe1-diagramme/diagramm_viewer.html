@@ -137,15 +137,15 @@
       kmu_fluss: {
         mode: "mermaid",
         code: `flowchart LR
-    G["Gesamtkosten Monat (Plan)<br/>570.000 EUR"] --> F["Fixkosten (60 %)<br/>342.000 EUR"]
-    G --> V["Variable Kosten (40 %)<br/>228.000 EUR"]
-    F --> F1["KS-100 Personal & Hallenmiete<br/>175.000 EUR"]
-    F --> F2["KS-400 Verwaltung & Zentrale<br/>85.000 EUR"]
-    F --> F3["KS-300 IT & Infrastruktur<br/>48.000 EUR"]
-    F --> F4["KS-200 Vertrieb Grundkosten<br/>34.000 EUR"]
-    V --> V1["KS-100 Material & Fertigung<br/>118.000 EUR"]
-    V --> V2["KS-100 Fremdmontage<br/>52.000 EUR"]
-    V --> V3["KS-200 Provisionen & Reise<br/>58.000 EUR"]`
+    G["Gesamtkosten Monat (Plan)\\n570.000 EUR"] --> F["Fixkosten (60 %)\\n342.000 EUR"]
+    G --> V["Variable Kosten (40 %)\\n228.000 EUR"]
+    F --> F1["KS-100 Personal & Hallenmiete\\n175.000 EUR"]
+    F --> F2["KS-400 Verwaltung & Zentrale\\n85.000 EUR"]
+    F --> F3["KS-300 IT & Infrastruktur\\n48.000 EUR"]
+    F --> F4["KS-200 Vertrieb Grundkosten\\n34.000 EUR"]
+    V --> V1["KS-100 Material & Fertigung\\n118.000 EUR"]
+    V --> V2["KS-100 Fremdmontage\\n52.000 EUR"]
+    V --> V3["KS-200 Provisionen & Reise\\n58.000 EUR"]`
       },
       lid_fluss: {
         mode: "mermaid",
@@ -165,13 +165,13 @@
         mode: "mermaid",
         code: `flowchart TB
     subgraph Personen ["Nutzer & Rollen"]
-      GF["Geschäftsführung<br/>(Person)"]
-      CO["Controlling<br/>(Person)"]
+      GF["Geschäftsführung\\n(Person)"]
+      CO["Controlling\\n(Person)"]
     end
-    CK["<b>Lokales KI-Cockpit</b><br/>Single-File HTML im Browser<br/>(100 % offline über /libs)"]
+    CK["Lokales KI-Cockpit\\nSingle-File HTML im Browser\\n(100 % offline über /libs)"]
     subgraph Systeme ["Bestehende Systeme"]
-      DV["DATEV Buchhaltung<br/>(CSV / XLSX Export)"]
-      OL["Lokale KI (Ollama)<br/>(localhost:11434)"]
+      DV["DATEV Buchhaltung\\n(CSV / XLSX Export)"]
+      OL["Lokale KI (Ollama)\\n(localhost:11434)"]
     end
     GF -->|"Prüft KPIs"| CK
     CO -->|"Lädt Monatsabschluss"| CK
@@ -405,7 +405,7 @@ Rel(cockpit, ollama, "HTTP lokal")
       const lokal = Object.values(libQuelle).filter((u) => !u.startsWith("http")).length;
       const online = Object.values(libQuelle).length - lokal;
       document.getElementById("libStatus").textContent = `Bibliotheken: ${lokal} lokal, ${online} aus dem Internet`;
-      if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+      if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict", htmlLabels: false, flowchart: { htmlLabels: false } });
 
       document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => { setMode(b.dataset.mode); renderDiagram(); }));
       document.getElementById("presetSelect").addEventListener("change", (e) => {
