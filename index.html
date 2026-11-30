@@ -127,13 +127,15 @@
       <div class="card">
         <div>
           <span class="tag">Stufe 4 · Kapitel 5</span>
-          <h2>Datenbank und Wissensgraph</h2>
-          <p>Neue Reiter „Datenbank (SQLite)“ und „Wissensgraph“: Einzelbuchungen und Ausreißer der Werkbau Nord GmbH, 500 Ansprechpersonen an 12 Standorten des LID und eine Auswirkungsanalyse (Blast Radius) für den Fall „Funktion unbesetzt / Vertretung nicht geregelt“. Bewertet werden Funktionen, nicht Personen.</p>
-          <p class="voraus">Voraussetzung: lokaler Mini-Server (<code>python -m http.server 8000 --bind 127.0.0.1</code>), weil Browser die Datenbank-Engine unter <code>file://</code> blockieren. Python stellt meist die IT bereit.</p>
+          <h2>Wissensgraph &amp; Datenbank (Profi-Spur)</h2>
+          <p><strong>Hälfte 1 (per Doppelklick):</strong> <code>wissensgraph_einfach.html</code> lädt jede 3-Spalten-CSV (<code>Von;Beziehung;Nach</code>) und berechnet den Blast Radius ohne SQL und Python. <strong>Hälfte 2 (Profi-Spur):</strong> SQLite-Datenbank mit Einzelbuchungen (Werkbau Nord), 500 Kontakten (LID) und Browser-Konverter.</p>
+          <p class="voraus">Voraussetzung: Einfacher Wissensgraph per Doppelklick; erst die SQLite-Profi-Spur braucht den lokalen Mini-Server (<code>python -m http.server 8000 --bind 127.0.0.1</code>).</p>
         </div>
         <div class="links">
-          <a class="live-link" href="stufe4-datenbank-graph/cockpit.html">Stufe-4-Cockpit öffnen →</a>
+          <a class="live-link" href="stufe4-datenbank-graph/wissensgraph_einfach.html">Einfacher Wissensgraph (Doppelklick) →</a>
+          <a class="live-link" href="stufe4-datenbank-graph/cockpit.html">Stufe-4-Cockpit (SQLite-Profi-Spur) →</a>
           <a class="live-link" href="stufe4-datenbank-graph/excel_zu_sqlite.html">Excel/CSV → SQLite-Konverter →</a>
+          <a href="daten/lid_beziehungen.csv">3-Spalten-Beispiel (.csv)</a>
           <a href="daten/cockpit_stufe4.sqlite">Beispieldatenbank (.sqlite)</a>
           <a href="daten/behoerde_kontakte_500.csv">500 Kontakte (.csv)</a>
         </div>

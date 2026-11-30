@@ -1,0 +1,31 @@
+Von;Beziehung;Nach
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;IT-Lenkungsausschuss
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;ISB-Sicherheitskreis
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;Architektur-Board
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;Krisenstab IT
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;betreut Verfahren;eVergabe-Portal
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;betreut Verfahren;eAkte / DMS
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;betreut Verfahren;HKR
+Fachreferat IT-Architektur (Ref. 32);sitzt in Gremium;Architektur-Board
+Fachreferat IT-Architektur (Ref. 32);sitzt in Gremium;KI-Pilotgruppe
+Fachreferat IT-Architektur (Ref. 32);betreut Verfahren;eAkte / DMS
+Fachreferat IT-Architektur (Ref. 32);betreut Verfahren;Verzeichnisdienst
+Teamleitung Vergabestelle (Ref. 21);sitzt in Gremium;Vergabeausschuss Nord
+Teamleitung Vergabestelle (Ref. 21);sitzt in Gremium;eVergabe-Fachgruppe
+Teamleitung Vergabestelle (Ref. 21);betreut Verfahren;eVergabe-Portal
+Teamleitung Vergabestelle (Ref. 21);betreut Verfahren;HKR
+Abteilungsleitung Zentrale Dienste;sitzt in Gremium;IT-Lenkungsausschuss
+Abteilungsleitung Zentrale Dienste;sitzt in Gremium;Haushaltsausschuss
+Abteilungsleitung Zentrale Dienste;sitzt in Gremium;Standortleiter-Runde
+Abteilungsleitung Zentrale Dienste;betreut Verfahren;HKR
+Koordination DigitalPakt (Ref. 51);sitzt in Gremium;DigitalPakt-Netzausbau
+Koordination DigitalPakt (Ref. 51);sitzt in Gremium;Standortleiter-Runde
+Koordination DigitalPakt (Ref. 51);betreut Verfahren;eAkte / DMS
+Koordination DigitalPakt (Ref. 51);betreut Verfahren;Förderportal
+Projekt Halle 4;nutzt Lieferant;NordMontage Partner GmbH
+Projekt Halle 4;nutzt Lieferant;Stahlhandel Weser AG
+Projekt Halle 4;gehört zu Kostenstelle;KS-100 Produktion & Montage
+Projekt Logistikpark;nutzt Lieferant;Hanse Blechtechnik
+Projekt Logistikpark;gehört zu Kostenstelle;KS-100 Produktion & Montage
+IT-Sicherheit (Werkbau Nord);nutzt Lieferant;SafeCloud Backup GmbH
+IT-Sicherheit (Werkbau Nord);gehört zu Kostenstelle;KS-300 IT & Infrastruktur

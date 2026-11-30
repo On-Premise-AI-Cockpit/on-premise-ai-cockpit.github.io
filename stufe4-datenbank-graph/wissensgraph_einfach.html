@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Einfacher Wissensgraph &amp; Blast Radius (Doppelklick, ohne SQL) – Das KI-Cockpit</title>
+  <!--
+    Wiederverwendbarer Wissensgraph mit Dropzone & Blast-Radius-Analyse (Stufe 4, Abschnitt 5.2).
+    Läuft zu 100 % lokal per Doppelklick (file://) – ohne SQL, ohne Python, ohne Server.
+    Begleitmaterial zum Buch „Das KI-Cockpit“ (Michael Estel), Lizenz: MIT.
+  -->
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --ink: #0f172a; --muted: #475569;
+      --primary: #0f766e; --accent: #1e293b; --danger: #b91c1c; --warn: #d97706; --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+    header { background: var(--accent); color: #f8fafc; padding: 1.1rem 1.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 0.2rem 0 0; font-size: 0.85rem; color: #cbd5e1; }
+    .hlinks { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .hlinks a { background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.28); padding: 0.34rem 0.78rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; text-decoration: none; }
+    .hlinks a:hover { background: rgba(255,255,255,0.22); }
+    main { max-width: 1260px; margin: 1.25rem auto; padding: 0 1.25rem 2.5rem; }
+    .hinweis { background: #ecfdf5; border: 1px solid #a7f3d0; border-left: 4px solid #059669; border-radius: 8px; padding: 0.7rem 1rem; margin-bottom: 1rem; font-size: 0.88rem; color: #065f46; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.35rem; margin-bottom: 1.1rem; }
+    .card h2 { margin: 0 0 0.75rem; font-size: 1.05rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.45rem; }
+    .dropzone { border: 2px dashed var(--primary); border-radius: 10px; padding: 1.1rem; text-align: center; cursor: pointer; background: #f8fafc; margin-bottom: 0.85rem; }
+    .dropzone.dragover { background: #ccfbf1; }
+    .dropzone strong { color: var(--primary); }
+    .dropzone p { margin: 0.25rem 0 0; font-size: 0.84rem; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin-bottom: 0.85rem; }
+    select, input[type="text"], button.btn, textarea { font-family: inherit; font-size: 0.88rem; border-radius: 7px; border: 1px solid var(--border); padding: 0.45rem 0.78rem; background: var(--surface); color: var(--ink); }
+    button.btn { cursor: pointer; font-weight: 600; }
+    button.btn:hover { background: #f8fafc; }
+    button.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .graph-box { width: 100%; height: 470px; border: 1px solid var(--border); border-radius: 8px; background: #fafbfc; }
+    .report { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid var(--danger); border-radius: 8px; padding: 0.9rem 1.1rem; margin-top: 0.9rem; font-size: 0.9rem; }
+    .report ul { margin: 0.3rem 0 0.45rem 1.2rem; padding: 0; }
+    .klein { font-size: 0.82rem; color: var(--muted); }
+    details { margin-top: 0.6rem; }
+    details summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: var(--primary); }
+    textarea { width: 100%; min-height: 110px; margin-top: 0.5rem; font-family: Consolas, monospace; font-size: 0.82rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.82rem; margin-bottom: 0.6rem; color: var(--muted); }
+    .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    footer { text-align: center; font-size: 0.82rem; color: var(--muted); padding: 1.2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Einfacher Wissensgraph &amp; Blast Radius (ohne SQL)</h1>
+      <p>Stufe 4 (Abschnitt 5.2): 3-Spalten-CSV per Doppelklick laden und Ausfallrisiken auf Ebene 1 &amp; 2 berechnen</p>
+    </div>
+    <div class="hlinks">
+      <a href="../index.html">&larr; Zurück zur Übersicht</a>
+      <a href="cockpit.html">Profi-Spur (SQLite-Cockpit) &rarr;</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hinweis">
+      <strong>100 % per Doppelklick (<code>file://</code>) – ohne SQL und ohne Python:</strong> Ziehen Sie einfach eine 3-Spalten-CSV (<code>Von;Beziehung;Nach</code>) in das Feld unten. Ihre Daten bleiben ausschließlich im Arbeitsspeicher Ihres Browsers.
+    </div>
+
+    <div class="card">
+      <h2>1. Datenquelle (3-Spalten-CSV: Von;Beziehung;Nach)</h2>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button">
+        <strong>CSV-Datei hier ablegen – oder klicken zum Auswählen</strong>
+        <p>Format: <code>Von;Beziehung;Nach</code> (Semikolon oder Komma). Beispiel im Paket: <code>daten/lid_beziehungen.csv</code></p>
+      </div>
+      <input id="fileInput" type="file" accept=".csv,.txt" style="display:none" />
+      <div class="toolbar">
+        <button id="btnDemoLid" class="btn primary">Beispiel: Landesamt (LID)</button>
+        <button id="btnDemoKmu" class="btn">Beispiel: Werkbau Nord (KMU)</button>
+        <span id="statusText" class="klein">Geladen: Beispiel Landesamt (LID)</span>
+      </div>
+      <details>
+        <summary>Oder Zeilen direkt als Text einfügen / bearbeiten</summary>
+        <textarea id="csvInput" aria-label="CSV-Zeilen Von;Beziehung;Nach"></textarea>
+        <div class="toolbar" style="margin-top:0.5rem">
+          <button id="btnParseText" class="btn primary">Aus Textfeld übernehmen</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>2. Interaktiver Wissensgraph &amp; Blast-Radius-Analyse</h2>
+      <div class="toolbar">
+        <label for="startSelect"><strong>Ausfall / Startknoten:</strong></label>
+        <select id="startSelect" style="min-width:290px"></select>
+        <select id="depthSelect" aria-label="Tiefe">
+          <option value="1">Tiefe 1 (direkt betroffen)</option>
+          <option value="2" selected>Tiefe 2 (inkl. Folgewirkungen)</option>
+        </select>
+        <button id="btnBlast" class="btn danger">Auswirkungen berechnen</button>
+        <input id="searchBox" type="text" placeholder="Knoten suchen …" style="min-width:170px" />
+        <button id="btnReset" class="btn">Ansicht zurücksetzen</button>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:#991b1b"></i>Startknoten (Ausfall / unbesetzt)</span>
+        <span><i class="dot" style="background:#ef4444"></i>Ebene 1 (direkt betroffen)</span>
+        <span><i class="dot" style="background:#f59e0b"></i>Ebene 2 (Folgewirkung)</span>
+        <span><i class="dot" style="background:#cbd5e1"></i>Unberührt</span>
+      </div>
+      <div id="graphBox" class="graph-box"></div>
+      <div id="reportBox" class="report"></div>
+    </div>
+  </main>
+
+  <footer>
+    Das KI-Cockpit (Michael Estel) · Stufe 4, Abschnitt 5.2 (ohne SQL/Python) · <span id="libStatus">Lade vis-network …</span>
+  </footer>
+
+  <script>
+    const LIB_ORDNER = ["../libs/", "./libs/"];
+    const VIS_LIB = { datei: "vis-network.min.js", cdn: "https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js" };
+
+    const DEMO_LID = `Von;Beziehung;Nach
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;IT-Lenkungsausschuss
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;ISB-Sicherheitskreis
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;Architektur-Board
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;sitzt in Gremium;Krisenstab IT
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;betreut Verfahren;eVergabe-Portal
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;betreut Verfahren;eAkte / DMS
+Referatsleitung Ref. 32 IT-Betrieb & Sicherheit;betreut Verfahren;HKR
+Fachreferat IT-Architektur (Ref. 32);sitzt in Gremium;Architektur-Board
+Fachreferat IT-Architektur (Ref. 32);sitzt in Gremium;KI-Pilotgruppe
+Fachreferat IT-Architektur (Ref. 32);betreut Verfahren;eAkte / DMS
+Fachreferat IT-Architektur (Ref. 32);betreut Verfahren;Verzeichnisdienst
+Teamleitung Vergabestelle (Ref. 21);sitzt in Gremium;Vergabeausschuss Nord
+Teamleitung Vergabestelle (Ref. 21);sitzt in Gremium;eVergabe-Fachgruppe
+Teamleitung Vergabestelle (Ref. 21);betreut Verfahren;eVergabe-Portal
+Teamleitung Vergabestelle (Ref. 21);betreut Verfahren;HKR
+Abteilungsleitung Zentrale Dienste;sitzt in Gremium;IT-Lenkungsausschuss
+Abteilungsleitung Zentrale Dienste;sitzt in Gremium;Haushaltsausschuss
+Abteilungsleitung Zentrale Dienste;sitzt in Gremium;Standortleiter-Runde
+Abteilungsleitung Zentrale Dienste;betreut Verfahren;HKR
+Koordination DigitalPakt (Ref. 51);sitzt in Gremium;DigitalPakt-Netzausbau
+Koordination DigitalPakt (Ref. 51);sitzt in Gremium;Standortleiter-Runde
+Koordination DigitalPakt (Ref. 51);betreut Verfahren;eAkte / DMS
+Koordination DigitalPakt (Ref. 51);betreut Verfahren;Förderportal`;
+
+    const DEMO_KMU = `Von;Beziehung;Nach
+NordMontage Partner GmbH;arbeitet für;Projekt Halle 4
+Stahlhandel Weser AG;liefert Material für;Projekt Halle 4
+Projekt Halle 4;gehört zu;KS-100 Produktion & Montage
+Hanse Blechtechnik;liefert Material für;Projekt Logistikpark
+Projekt Logistikpark;gehört zu;KS-100 Produktion & Montage
+SafeCloud Backup GmbH;sichert;IT-Sicherheit (Werkbau Nord)
+ERP-Systemhaus Nord;betreut;IT-Basis (Werkbau Nord)
+IT-Sicherheit (Werkbau Nord);gehört zu;KS-300 IT & Infrastruktur
+IT-Basis (Werkbau Nord);gehört zu;KS-300 IT & Infrastruktur
+Werkbau Zentrale;gehört zu;KS-400 Verwaltung & Zentrale`;
+
+    let edgesData = [];
+    let network = null;
+
+    function ladeSkript(url) {
+      return new Promise((ok, err) => {
+        const s = document.createElement("script");
+        s.src = url; s.onload = ok; s.onerror = err;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ladeVis() {
+      for (const url of [...LIB_ORDNER.map((o) => o + VIS_LIB.datei), VIS_LIB.cdn]) {
+        try {
+          await ladeSkript(url);
+          if (window.vis && window.vis.Network) {
+            document.getElementById("libStatus").textContent = url.startsWith("http") ? "vis-network (CDN)" : "vis-network (lokal aus libs/)";
+            return true;
+          }
+        } catch (e) { /* nächste Quelle */ }
+      }
+      document.getElementById("libStatus").textContent = "vis-network nicht geladen";
+      return false;
+    }
+
+    function el(tag, props = {}, ...kids) {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (k === "text") e.textContent = v;
+        else if (k === "className") e.className = v;
+        else e.setAttribute(k, v);
+      }
+      kids.forEach((c) => e.append(c));
+      return e;
+    }
+
+    function parseCsv(text) {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return [];
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const startIdx = lines[0].toLowerCase().startsWith("von" + sep) ? 1 : 0;
+      const out = [];
+      for (let i = startIdx; i < lines.length; i++) {
+        const parts = lines[i].split(sep).map((p) => p.replace(/^"|"$/g, "").trim());
+        if (parts.length >= 3 && parts[0] && parts[2]) {
+          out.push({ from: parts[0], label: parts[1] || "verbunden", to: parts[2] });
+        }
+      }
+      return out;
+    }
+
+    function ladeText(csvText, label, defaultStart) {
+      document.getElementById("csvInput").value = csvText;
+      edgesData = parseCsv(csvText);
+      const nodes = [...new Set(edgesData.flatMap((e) => [e.from, e.to]))];
+      document.getElementById("statusText").textContent = `Geladen: ${label} (${nodes.length} Knoten, ${edgesData.length} Beziehungen)`;
+      const sel = document.getElementById("startSelect");
+      sel.replaceChildren(...nodes.map((n) => new Option(n, n)));
+      if (defaultStart && nodes.includes(defaultStart)) sel.value = defaultStart;
+      else if (nodes.length) sel.value = nodes[0];
+      berechneBlastRadius();
+    }
+
+    function berechneBlastRadius() {
+      if (!window.vis || !edgesData.length) return;
+      const startId = document.getElementById("startSelect").value;
+      const maxDepth = parseInt(document.getElementById("depthSelect").value, 10) || 2;
+      const search = document.getElementById("searchBox").value.trim().toLowerCase();
+
+      const dist = new Map([[startId, 0]]);
+      const queue = [startId];
+      while (queue.length) {
+        const cur = queue.shift();
+        const d = dist.get(cur);
+        if (d >= maxDepth) continue;
+        edgesData.forEach((e) => {
+          const nxt = e.from === cur ? e.to : (e.to === cur ? e.from : null);
+          if (nxt && !dist.has(nxt)) { dist.set(nxt, d + 1); queue.push(nxt); }
+        });
+      }
+
+      const farbe = (d) => d === 0 ? "#991b1b" : d === 1 ? "#ef4444" : d === 2 ? "#f59e0b" : "#cbd5e1";
+      const allIds = [...new Set(edgesData.flatMap((e) => [e.from, e.to]))];
+      const visNodes = allIds.map((id) => {
+        const d = dist.get(id);
+        const hit = search && id.toLowerCase().includes(search);
+        return {
+          id,
+          label: id,
+          shape: "box",
+          margin: 8,
+          borderWidth: hit ? 4 : (d === 0 ? 3 : 1.5),
+          color: { background: hit ? "#0f766e" : farbe(d), border: "#0f172a" },
+          font: { color: (hit || d === 0 || d === 1) ? "#ffffff" : "#0f172a", size: 13, bold: d === 0 }
+        };
+      });
+      const visEdges = edgesData.map((e) => {
+        const active = dist.has(e.from) && dist.has(e.to);
+        return {
+          from: e.from, to: e.to, label: e.label,
+          arrows: "to",
+          color: { color: active ? "#b91c1c" : "#cbd5e1" },
+          width: active ? 2.4 : 1,
+          font: { size: 10, color: "#475569", align: "middle" }
+        };
+      });
+
+      const container = document.getElementById("graphBox");
+      network = new vis.Network(container, { nodes: visNodes, edges: visEdges }, {
+        physics: { enabled: true, stabilization: { iterations: 150 }, barnesHut: { springLength: 170, gravitationalConstant: -4500 } },
+        interaction: { hover: true }
+      });
+      network.once("stabilizationIterationsDone", () => {
+        network.setOptions({ physics: false });
+        network.fit({ animation: false });
+      });
+
+      const e1 = [...dist.entries()].filter(([, d]) => d === 1).map(([k]) => k);
+      const e2 = [...dist.entries()].filter(([, d]) => d === 2).map(([k]) => k);
+      const list = (arr) => el("ul", {}, ...(arr.length ? arr : ["keine"]).map((x) => el("li", { text: x })));
+      const box = document.getElementById("reportBox");
+      box.replaceChildren(
+        el("strong", { text: `Blast Radius für „${startId}“ (Tiefe ${maxDepth}):` }),
+        el("div", { text: `Ebene 1 (rot – direkt betroffen, ${e1.length}):` }), list(e1),
+        ...(maxDepth >= 2 ? [el("div", { text: `Ebene 2 (orange – Folgewirkung, ${e2.length}):` }), list(e2)] : []),
+        el("div", { className: "klein", text: "Hinweis: Die Analyse bewertet Funktionen, Systeme und Strukturen – nicht einzelne Personen." })
+      );
+    }
+
+    async function start() {
+      await ladeVis();
+      const dz = document.getElementById("dropzone");
+      const fi = document.getElementById("fileInput");
+      dz.addEventListener("click", () => fi.click());
+      dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") fi.click(); });
+      const handleFile = async (f) => { if (f) ladeText(await f.text(), f.name); };
+      fi.addEventListener("change", (e) => { handleFile(e.target.files[0]); fi.value = ""; });
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("dragover"); handleFile(e.dataTransfer.files[0]); });
+
+      document.getElementById("btnDemoLid").addEventListener("click", () => ladeText(DEMO_LID, "Beispiel Landesamt (LID)", "Referatsleitung Ref. 32 IT-Betrieb & Sicherheit"));
+      document.getElementById("btnDemoKmu").addEventListener("click", () => ladeText(DEMO_KMU, "Beispiel Werkbau Nord (KMU)", "NordMontage Partner GmbH"));
+      document.getElementById("btnParseText").addEventListener("click", () => ladeText(document.getElementById("csvInput").value, "eigenes Textfeld"));
+      document.getElementById("btnBlast").addEventListener("click", berechneBlastRadius);
+      document.getElementById("startSelect").addEventListener("change", berechneBlastRadius);
+      document.getElementById("depthSelect").addEventListener("change", berechneBlastRadius);
+      document.getElementById("searchBox").addEventListener("input", berechneBlastRadius);
+      document.getElementById("btnReset").addEventListener("click", () => {
+        document.getElementById("searchBox").value = "";
+        berechneBlastRadius();
+      });
+
+      ladeText(DEMO_LID, "Beispiel Landesamt (LID)", "Referatsleitung Ref. 32 IT-Betrieb & Sicherheit");
+    }
+    start();
+  </script>
+</body>
+</html>
