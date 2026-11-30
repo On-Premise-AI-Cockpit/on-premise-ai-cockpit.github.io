@@ -6,7 +6,7 @@
 ## So laden die Cockpits ihre Bibliotheken
 - **Lernstände im Repository** (`stufe2-…` bis `stufe5-…/cockpit.html`, `stufe3-dropzone/prozess_editor.html`): zuerst `../libs/` (dieser Ordner, eine Ebene höher), dann `./libs/` (Ordner direkt neben der Datei), zuletzt das Internet (CDN). Ohne gefüllten Ordner laufen sie also online wie im Buch beschrieben, mit gefülltem Ordner auch offline.
 - **Betriebsfassung** (`betrieb-uebergabe/2026-11-18_cockpit_v1.2_stabil.html`): zuerst `./libs/` wie im Ordnerbaum aus Abschnitt 8.1, dann `../libs/` (Repository) – **nie** aus dem Internet. Fehlt eine Datei, erscheint ein Hinweis statt eines Fehlers.
-- Im Buch steht `./libs/`, weil `libs/` dort direkt neben Ihrer Cockpit-Datei liegt. Im Monorepo liegen die Stufen-Dateien eine Ebene tiefer, deshalb `../libs/`. Die Vorlagen probieren beide Pfade, Sie müssen nichts umschreiben.
+- Im Buch steht `./libs/`, weil `libs/` dort direkt neben Ihrer Cockpit-Datei liegt. Im Begleit-Repository liegen die Stufen-Dateien eine Ebene tiefer, deshalb `../libs/`. Die Vorlagen probieren beide Pfade, Sie müssen nichts umschreiben.
 - Die Fußzeile jedes Cockpits zeigt, woher die Bibliotheken kamen („… lokal aus libs/, … aus dem Internet“). Das hilft beim Offline-Nachweis.
 
 ## Inventar- und Lizenzliste (SBOM, für Übergabepaket Abschnitt 8.5)
