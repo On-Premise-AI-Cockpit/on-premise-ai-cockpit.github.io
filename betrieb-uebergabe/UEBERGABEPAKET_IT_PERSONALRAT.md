@@ -37,7 +37,7 @@ Das Cockpit trifft keine Entscheidungen über Menschen. KI-Ergebnisse sind als V
 ### Nachweis 1 – Architekturskizze (Leitplanke 5)
 [C4-System-Context-Diagramm aus Abschnitt 2.4 einfügen.]
 
-Kein zentraler oder öffentlich erreichbarer Webserver, keine externe Datenbank. Stufe 1 bis 3 laufen direkt im Browser. Ab Stufe 4 kommt ein lokaler Mini-Server auf `127.0.0.1:8000` hinzu (`python -m http.server 8000 --bind 127.0.0.1`), ab Stufe 5 Ollama auf `127.0.0.1:11434`. Beide laufen nur während der Arbeit (Zündschlüssel-Regel). Voraussetzung ab Stufe 4: Python, ab Stufe 5: Ollama – beides über die Softwareverteilung bzw. Freigabe der IT.
+Kein zentraler oder öffentlich erreichbarer Webserver, keine externe Datenbank. Stufe 1 bis 3 und der eigenständige Wissensgraph (`wissensgraph_einfach.html`) laufen direkt im Browser. Für die Stufe-4-Reiter „Datenbank (SQLite)“ und „Wissensgraph“ sowie für Stufe 5 kommt ein lokaler Mini-Server auf `127.0.0.1:8000` hinzu (`python -m http.server 8000 --bind 127.0.0.1`), für Stufe 5 zusätzlich Ollama auf `127.0.0.1:11434`. Beide laufen nur während der Arbeit (Zündschlüssel-Regel). Voraussetzung ab Stufe 4: Python, ab Stufe 5: Ollama – beides über die Softwareverteilung bzw. Freigabe der IT.
 
 ### Nachweis 2 – Bibliotheks- und Lizenzliste / SBOM (Leitplanke 5)
 Siehe `libs/README_LIBS.md` (Datei, Version, Lizenz, Bezugsquelle) und die vom Download-Skript erzeugte Datei `libs/SHA256SUMS.txt` (Prüfsummen). Prüfrhythmus: quartalsweise und bei Sicherheitsmeldungen zeitnah. Hinweise zur aktuellen Fassung: SheetJS 0.20.3 (ältere 0.18.5 hat bekannte Lücken), Mermaid 10.9.8, pdf.js 3.11.174 wird nur mit `isEvalSupported: false` verwendet (Schutz gegen CVE-2024-4367).

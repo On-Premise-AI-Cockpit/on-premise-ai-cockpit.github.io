@@ -24,6 +24,7 @@ $dateien = [ordered]@{
   "xlsx.full.min.js"                 = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
   # Stufe 3 – Zusatzwerkzeug prozess_editor.html (bpmn-js, bpmn.io-Lizenz: Logo im Diagramm sichtbar lassen)
   "bpmn-modeler.development.js"      = "$jsd/bpmn-js@17.9.1/dist/bpmn-modeler.development.js"
+  "bpmn-viewer.production.min.js"    = "$jsd/bpmn-js@17.9.1/dist/bpmn-viewer.production.min.js"
   "diagram-js.css"                   = "$jsd/bpmn-js@17.9.1/dist/assets/diagram-js.css"
   "bpmn-js.css"                      = "$jsd/bpmn-js@17.9.1/dist/assets/bpmn-js.css"
   "bpmn-font/css/bpmn.css"           = "$jsd/bpmn-js@17.9.1/dist/assets/bpmn-font/css/bpmn.css"

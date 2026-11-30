@@ -1088,7 +1088,7 @@ Gremium: Architektur-Board | Standort: Zentrale Nord (Hannover) | Zustaendig (Fu
       // Ollama nativ (/api/chat) oder OpenAI-kompatibel (/v1/chat/completions, z. B. llama-server)
       const payload = isOpenAICompat
         ? { model, stream: false, temperature: 0.1, messages, ...(expectJson ? { response_format: { type: "json_object" } } : {}) }
-        : { model, stream: false, think: false, options: { temperature: 0.1 }, messages, ...(expectJson ? { format: "json" } : {}) };
+        : { model, stream: false, think: false, options: { temperature: 0.1, num_ctx: 8192 }, messages, ...(expectJson ? { format: "json" } : {}) };
       const headers = { "Content-Type": "application/json" };
       if (apiKey) headers.Authorization = "Bearer " + apiKey; // nur zur Laufzeit eingeben, nie im Quelltext speichern
       const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });

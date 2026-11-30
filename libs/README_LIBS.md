@@ -17,6 +17,7 @@
 | `mermaid.min.js` | Mermaid 10.9.8 | Stufe 2 (Diagramme aus Stufe 1) | MIT | `cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/` |
 | `papaparse.min.js` | PapaParse 5.4.1 | Stufe 3 | MIT | `cdn.jsdelivr.net/npm/papaparse@5.4.1/` |
 | `xlsx.full.min.js` | SheetJS Community Edition 0.20.3 | Stufe 3 | Apache-2.0 | `cdn.sheetjs.com/xlsx-0.20.3/package/dist/` |
+| `bpmn-viewer.production.min.js` | bpmn-js 17.9.1 (Viewer) | Stufe 1, `diagramm_viewer.html` | bpmn.io-Lizenz (frei nutzbar; das bpmn.io-Logo im Diagramm muss sichtbar bleiben) | `cdn.jsdelivr.net/npm/bpmn-js@17.9.1/dist/` |
 | `bpmn-modeler.development.js`, `diagram-js.css`, `bpmn-js.css`, `bpmn-font/` (css + font) | bpmn-js 17.9.1 | Stufe 3, Zusatzwerkzeug `prozess_editor.html` | bpmn.io-Lizenz (frei nutzbar; das bpmn.io-Logo im Diagramm muss sichtbar bleiben) | `cdn.jsdelivr.net/npm/bpmn-js@17.9.1/dist/` |
 | `sql-wasm.js`, `sql-wasm.wasm` | sql.js 1.10.3 | Stufe 4 | MIT | `cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/` |
 | `vis-network.min.js` | vis-network 9.1.9 | Stufe 4 | Apache-2.0 oder MIT (dual) | `cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/` |

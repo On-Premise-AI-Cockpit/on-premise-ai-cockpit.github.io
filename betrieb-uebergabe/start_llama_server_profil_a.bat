@@ -10,5 +10,5 @@ if not exist schluessel.txt (
   pause
   exit /b 1
 )
-llama-server -m ./modelle/Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8080 --api-key-file schluessel.txt -ngl 0 -c 4096 -ctk q8_0 -ctv q8_0
+llama-server -m ./modelle/Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8080 --api-key-file schluessel.txt -ngl 0 -c 4096 -ctk q8_0 -ctv q8_0 -fa on
 pause
