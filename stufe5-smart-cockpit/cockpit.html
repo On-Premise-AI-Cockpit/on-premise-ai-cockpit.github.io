@@ -67,7 +67,11 @@
     .report-box ul { margin: 0.3rem 0 0.2rem 1.1rem; padding: 0; }
     .scroll { max-height: 440px; overflow: auto; }
     .conn-bar { background: #0f172a; color: #e2e8f0; padding: 0.7rem 1rem; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; font-size: 0.84rem; margin-bottom: 1rem; }
-    .conn-bar input[type="text"], .conn-bar input[type="password"] { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
+    .conn-bar input[type="text"], .conn-bar input[type="password"], .conn-bar select { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 0.3rem 0.45rem; font-size: 0.82rem; }
+    .conn-bar .model-clear { background: #1e293b; color: #94a3b8; border: 1px solid #475569; border-radius: 6px; padding: 0.25rem 0.45rem; cursor: pointer; font-size: 0.78rem; line-height: 1; }
+    .conn-bar .model-clear:hover { color: #f8fafc; border-color: #94a3b8; }
+    .cloud-warnung { background: #fef2f2; border: 2px solid #dc2626; color: #7f1d1d; border-radius: 8px; padding: 0.65rem 0.95rem; margin-bottom: 1rem; font-size: 0.86rem; line-height: 1.45; display: none; }
+    .cloud-warnung strong { color: #991b1b; }
     .subnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1rem; }
     .subnav button { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 0.4rem 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; }
     .subnav button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -291,14 +295,26 @@ flowchart LR
       <div id="kiHinweis" class="hinweis gelb" style="display:none"></div>
       <div class="demo-banner" id="demoBanner">DEMO-MODUS: Es läuft keine KI. Angezeigt werden vorbereitete Beispielantworten zu den mitgelieferten Beispieltexten.</div>
       <form class="conn-bar" id="connForm" onsubmit="return false">
-        <strong>Lokale KI:</strong>
-        <label>Endpunkt <input type="text" id="apiUrl" value="http://localhost:11434/api/chat" size="30" /></label>
-        <label>Modell <input type="text" id="modelName" value="qwen3.5:4b" size="13" /></label>
-        <label>API-Schlüssel (nur llama-server) <input type="password" id="apiKey" size="12" autocomplete="off" /></label>
+        <strong>KI-Anbindung:</strong>
+        <label>Anbieter
+          <select id="apiPreset" aria-label="KI-Anbieter auswählen">
+            <option value="ollama">Ollama (lokal, Standard)</option>
+            <option value="llama">llama-server (lokal)</option>
+            <option value="openai">OpenAI (Cloud – Pfad A)</option>
+            <option value="gemini">Google Gemini (Cloud – Pfad A)</option>
+            <option value="mistral">Mistral AI (Cloud – Pfad A)</option>
+            <option value="openrouter">OpenRouter (Cloud – Pfad A)</option>
+            <option value="custom">Eigener Endpunkt</option>
+          </select>
+        </label>
+        <label>Endpunkt <input type="text" id="apiUrl" value="http://localhost:11434/api/chat" size="28" /></label>
+        <label>Modell <input type="text" id="modelName" list="modelList" value="qwen3.5:4b" size="16" autocomplete="off" /><button type="button" class="model-clear" id="btnClearModel" title="Modellfeld leeren, um alle Vorschläge zu sehen" aria-label="Modellfeld leeren">✕</button><datalist id="modelList"></datalist></label>
+        <label>API-Schlüssel <input type="password" id="apiKey" size="12" autocomplete="off" placeholder="bei Cloud / llama" /></label>
         <button class="btn primary" id="btnTestConn">Verbindung prüfen</button>
-        <label><input type="checkbox" id="demoModus" /> Demo-Modus (ohne Ollama)</label>
+        <label><input type="checkbox" id="demoModus" /> Demo-Modus (ohne KI)</label>
         <span id="connStatus" style="margin-left:auto;color:#94a3b8;">Noch nicht geprüft</span>
       </form>
+      <div id="cloudWarnung" class="cloud-warnung"></div>
       <div class="subnav" id="kiSubnav">
         <button class="active" data-sub="extraktor">1. Daten-Extraktor</button>
         <button data-sub="triage">2. Posteingangs-Vorsortierung</button>
@@ -1080,7 +1096,7 @@ Gremium: Architektur-Board | Standort: Zentrale Nord (Hannover) | Zustaendig (Fu
       const url = document.getElementById("apiUrl").value.trim();
       const model = document.getElementById("modelName").value.trim();
       const apiKey = document.getElementById("apiKey").value.trim();
-      const isOpenAICompat = url.includes("/v1/chat/completions");
+      const isOpenAICompat = url.includes("/v1/chat/completions") || url.includes("/openai/chat/completions");
       const messages = [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }
@@ -1123,25 +1139,90 @@ Gremium: Architektur-Board | Standort: Zentrale Nord (Hannover) | Zustaendig (Fu
         el("td", {}, el("span", { className: "pill warn", text: String(r.pruefhinweis || "OK") }))));
     }
 
+    const KI_PRESETS = {
+      ollama:     { url: "http://localhost:11434/api/chat", models: ["qwen3.5:4b", "gemma4", "llama3.1", "mistral", "deepseek-r1"], catalogKey: "ollama" },
+      llama:      { url: "http://127.0.0.1:8080/v1/chat/completions", models: ["qwen3.5:4b", "gemma4", "llama3.1"], catalogKey: "ollama" },
+      openai:     { url: "https://api.openai.com/v1/chat/completions", models: ["gpt-5.4-mini", "gpt-5.4", "gpt-4.1-mini", "gpt-4o-mini"], catalogKey: "openai" },
+      gemini:     { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", models: ["gemini-3-flash-preview", "gemini-3.1-pro-preview", "gemini-3.1-flash-lite-preview"], catalogKey: "gemini" },
+      mistral:    { url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest", "mistral-large-latest", "codestral-latest"], catalogKey: "mistral" },
+      openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", models: ["openai/gpt-5.4-mini", "google/gemini-3-flash-preview", "anthropic/claude-sonnet-4", "mistralai/mistral-large-latest"], catalogKey: "openrouter" },
+      custom:     { url: "", models: ["qwen3.5:4b", "gemma4", "gpt-5.4-mini"], catalogKey: null }
+    };
+    const MODEL_CATALOG_URL = "https://mitchel85.github.io/ki-werkbank/models.json";
+
+    function istLokalUrl(rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        return u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "::1" || u.hostname === "[::1]";
+      } catch (_) { return false; }
+    }
+
+    function pruefeCloudWarnung() {
+      const box = document.getElementById("cloudWarnung");
+      if (!box) return;
+      const url = document.getElementById("apiUrl").value.trim();
+      const model = document.getElementById("modelName").value.trim();
+      const isCloudUrl = url && !istLokalUrl(url);
+      const isCloudModel = /:cloud\b/i.test(model);
+      if (isCloudUrl || isCloudModel) {
+        box.innerHTML = "";
+        const strong = el("strong", { text: "Achtung – externer Cloud-Endpunkt (Pfad A): " });
+        const msg = isCloudModel && !isCloudUrl
+          ? "Das gewählte Ollama-Modell enthält „:cloud“ – Anfragen verlassen das lokale Gerät. Für vertrauliche Daten (Zone Rot) nicht verwenden (siehe Buch Kap. 1 & 6)."
+          : "Ihre Eingaben werden an einen externen Server gesendet. Nur mit IT-Freigabe und ohne vertrauliche oder personenbezogene Daten (keine Zone Rot) nutzen – für lokalen Betrieb wieder „Ollama (lokal)“ wählen (siehe Buch Kap. 1 & 6).";
+        box.append(strong, msg);
+        box.style.display = "block";
+      } else {
+        box.style.display = "none";
+      }
+    }
+
+    function fuellModellListe(extraModels = []) {
+      const presetKey = document.getElementById("apiPreset").value;
+      const preset = KI_PRESETS[presetKey] || KI_PRESETS.ollama;
+      const listEl = document.getElementById("modelList");
+      const merged = Array.from(new Set([...(extraModels || []), ...(preset.models || [])])).filter(Boolean);
+      listEl.replaceChildren(...merged.map((m) => el("option", { value: m })));
+    }
+
+    async function ladeModellKatalog() {
+      if (NUR_LOKAL) return; // Betriebsfassung: strikt 0 externe Netzwerkanfragen beim Start
+      try {
+        const res = await fetch(MODEL_CATALOG_URL, { cache: "no-cache" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const providers = data && data.providers;
+        if (!providers || typeof providers !== "object") return;
+        for (const p of Object.values(KI_PRESETS)) {
+          if (p.catalogKey && Array.isArray(providers[p.catalogKey]) && providers[p.catalogKey].length) {
+            p.models = Array.from(new Set([...providers[p.catalogKey], ...p.models]));
+          }
+        }
+        fuellModellListe();
+      } catch (_) { /* Offline: lokale Fallback-Liste bleibt aktiv */ }
+    }
+
     async function verbindungPruefen() {
       const status = document.getElementById("connStatus");
       if (demoAktiv()) { status.textContent = "Demo-Modus aktiv – es wird keine KI angesprochen."; status.style.color = "#fbbf24"; return; }
       if (IST_DATEI) { status.textContent = "Per Doppelklick geöffnet – bitte über http://127.0.0.1:8000/ starten (siehe Hinweis)."; status.style.color = "#fbbf24"; return; }
       const rawUrl = document.getElementById("apiUrl").value.trim();
-      const isOpenAICompat = rawUrl.includes("/v1/");
+      const isOpenAICompat = rawUrl.includes("/v1/") || rawUrl.includes("/openai/");
       const apiKey = document.getElementById("apiKey").value.trim();
       try {
-        const base = rawUrl.replace(/\/(api|v1)\/.*$/, "");
-        const res = await fetch(isOpenAICompat ? `${base}/v1/models` : `${base}/api/tags`, { headers: apiKey ? { Authorization: "Bearer " + apiKey } : {} });
+        const base = rawUrl.replace(/\/(api|v1|v1beta\/openai)\/.*$/, "");
+        const modelsUrl = rawUrl.includes("/v1beta/openai/") ? `${base}/v1beta/openai/models` : (isOpenAICompat ? `${base}/v1/models` : `${base}/api/tags`);
+        const res = await fetch(modelsUrl, { headers: apiKey ? { Authorization: "Bearer " + apiKey } : {} });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const list = isOpenAICompat ? (data.data || []).map((m) => m.id) : (data.models || []).map((m) => m.name);
+        if (list.length) fuellModellListe(list);
         const cloud = list.filter((n) => /cloud/i.test(n));
         status.textContent = `Verbunden. Modelle: ${list.slice(0, 4).join(", ") || "keine"}` + (cloud.length ? " – Achtung: Cloud-Modelle vorhanden, für Zone Rot nicht verwenden!" : "");
-        status.style.color = cloud.length ? "#fbbf24" : "#4ade80";
-        showToast("Verbindung zur lokalen KI hergestellt.");
+        status.style.color = cloud.length || !istLokalUrl(rawUrl) ? "#fbbf24" : "#4ade80";
+        showToast(istLokalUrl(rawUrl) ? "Verbindung zur lokalen KI hergestellt." : "Verbindung zum externen Endpunkt hergestellt (Pfad A).");
       } catch (e) {
-        status.textContent = "Keine Verbindung – Ollama gestartet? Endpunkt richtig?";
+        status.textContent = "Keine Verbindung – Endpunkt / API-Schlüssel / Ollama prüfen.";
         status.style.color = "#f87171";
       }
     }
@@ -1170,6 +1251,25 @@ Gremium: Architektur-Board | Standort: Zentrale Nord (Hannover) | Zustaendig (Fu
         document.getElementById("sub-" + b.dataset.sub).classList.add("active");
       }));
       document.getElementById("btnTestConn").addEventListener("click", verbindungPruefen);
+      document.getElementById("apiPreset").addEventListener("change", (e) => {
+        const p = KI_PRESETS[e.target.value];
+        if (!p) return;
+        if (p.url) document.getElementById("apiUrl").value = p.url;
+        if (p.models && p.models.length) document.getElementById("modelName").value = p.models[0];
+        fuellModellListe();
+        pruefeCloudWarnung();
+      });
+      document.getElementById("apiUrl").addEventListener("input", pruefeCloudWarnung);
+      document.getElementById("modelName").addEventListener("input", pruefeCloudWarnung);
+      document.getElementById("btnClearModel").addEventListener("click", () => {
+        const inp = document.getElementById("modelName");
+        inp.value = "";
+        inp.focus();
+        pruefeCloudWarnung();
+      });
+      fuellModellListe();
+      pruefeCloudWarnung();
+      ladeModellKatalog();
 
       // PDF oder TXT lokal einlesen (pdf.js ohne eval: Schutz gegen präparierte PDFs, CVE-2024-4367)
       document.getElementById("pdfInput").addEventListener("change", async (e) => {
