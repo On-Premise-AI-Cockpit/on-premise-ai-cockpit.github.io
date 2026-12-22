@@ -1140,8 +1140,8 @@ Gremium: Architektur-Board | Standort: Zentrale Nord (Hannover) | Zustaendig (Fu
     }
 
     const KI_PRESETS = {
-      ollama:     { url: "http://localhost:11434/api/chat", models: ["qwen3.5:4b", "gemma4", "llama3.1", "mistral", "deepseek-r1"], catalogKey: "ollama" },
-      llama:      { url: "http://127.0.0.1:8080/v1/chat/completions", models: ["qwen3.5:4b", "gemma4", "llama3.1"], catalogKey: "ollama" },
+      ollama:     { url: "http://localhost:11434/api/chat", models: ["qwen3.5:4b", "qwen3.5:9b", "gemma4", "mistral-nemo", "mistral-small", "llama3.1", "deepseek-r1"], catalogKey: "ollama" },
+      llama:      { url: "http://127.0.0.1:8080/v1/chat/completions", models: ["qwen3.5:4b", "qwen3.5:9b", "gemma4", "mistral-nemo", "bienenelfe-1.1", "llama3.1"], catalogKey: "ollama" },
       openai:     { url: "https://api.openai.com/v1/chat/completions", models: ["gpt-5.4-mini", "gpt-5.4", "gpt-4.1-mini", "gpt-4o-mini"], catalogKey: "openai" },
       gemini:     { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", models: ["gemini-3-flash-preview", "gemini-3.1-pro-preview", "gemini-3.1-flash-lite-preview"], catalogKey: "gemini" },
       mistral:    { url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest", "mistral-large-latest", "codestral-latest"], catalogKey: "mistral" },
